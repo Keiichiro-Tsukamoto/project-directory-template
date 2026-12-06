@@ -1,5 +1,5 @@
 ---
-name: open-workspace
+name: pdt-workspace
 description: project-directory-templateで、選択したローカルフォルダまたは指定したGoogle Driveフォルダから途中の作業を再開するときに使う。新規初期化は行わない。
 ---
 

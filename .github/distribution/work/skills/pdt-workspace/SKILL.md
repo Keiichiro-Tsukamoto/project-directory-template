@@ -1,5 +1,5 @@
 ---
-name: open-workspace
+name: pdt-workspace
 description: プロジェクト作業領域（project-directory-template）を、利用者が接続したフォルダで初めて使うとき、または同じフォルダで以前の作業を再開するときに使う。
 ---
 
