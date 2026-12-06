@@ -5,7 +5,9 @@
 
 ## はじめに
 
-これはv2.6.2の作業領域版です。保守対象は[対応バージョン](_control/reference/operation_guide.md#対応バージョン)を参照してください。
+これはv2.7.0の作業領域版です。保守対象は[対応バージョン](_control/reference/operation_guide.md#対応バージョン)を参照してください。
+
+ChatGPT Work・Claude Coworkの導入、Gemini Webでの再開は[アプリ別の導入と交代引継ぎ](reference/app_handoff.md)を参照してください。共有ローカルフォルダでの編集と、Drive経由で利用できる機能は異なります。
 
 新規作成ではGitHubの「Use this template」を利用できます。初回の自動処理はREADMEを作業領域用に変更し、配布元のLICENSEを`PROJECT_DIRECTORY_TEMPLATE_LICENSE`へ改名します。処理を利用できない場合は[手動初期化](reference/template_update_guide.md#新規作成時の手動初期化)に従ってください。利用中の既存環境でこの初期化処理を実行しません。
 

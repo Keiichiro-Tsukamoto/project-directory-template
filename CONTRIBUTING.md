@@ -40,3 +40,7 @@ Semantic Versioningを使い、タグは`vMAJOR.MINOR.PATCH`とします。公�
 ## ライセンス
 
 本リポジトリへ意図的に提出されたContributionは、別途明示しない限り、本リポジトリと同じMIT Licenseの条件で提供されるものとして扱います。
+
+## プラグイン配布物を生成する
+
+配布元リポジトリで `python3 .github/distribution/build.py <公開するコミットまたはタグ> <新しい出力ディレクトリ>` を実行し、生成された3ファイルを同じ版のGitHub Releaseに添付します。作業中の未コミットファイルは含まれません。利用者の作業領域では生成しません。
