@@ -38,7 +38,7 @@ def build(ref, dest):
     def files(kind, *names):
         return {n: read(".github/distribution/" + kind + "/" + n) for n in names}
     skill = "skills/pdt-workspace/"
-    manifest = {"name": "pdt-workspace", "version": "2.7.0", "description": "指定された作業領域から作業を開始・再開します。"}
+    manifest = {"name": "pdt-workspace", "version": "2.8.0", "description": "指定された作業領域から作業を開始・再開します。"}
     cowork = files("cowork", skill+"SKILL.md")
     cowork.update({"LICENSE": read("LICENSE"), ".claude-plugin/plugin.json": encoded(manifest)})
     work = files("work", skill+"SKILL.md", skill+"scripts/initialize.sh")
