@@ -1,0 +1,107 @@
+{
+  "canonicalization": "UTF-8 JSON; field order is not significant",
+  "conformance": {
+    "document": "conformance-tests.md",
+    "required_before_status": "verified"
+  },
+  "default_poll_interval_sec": 900,
+  "default_risk_limit": "R1",
+  "documents": {
+    "adapter_guide": {
+      "file": "adapter-guide.md"
+    },
+    "amendment": {
+      "file": "amendment-v1.1.md"
+    },
+    "amendment_v1_2": {
+      "file": "amendment-v1.2.md"
+    },
+    "amendment_v1_3": {
+      "compatibility": "breaking",
+      "file": "amendment-v1.3.md"
+    },
+    "amendment_v1_4": {
+      "compatibility": "compatible",
+      "file": "amendment-v1.4.md"
+    },
+    "operations_and_security": {
+      "file": "operations-and-security.md"
+    },
+    "specification": {
+      "file": "README.md"
+    }
+  },
+  "error_codes": [
+    "invalid_schema",
+    "exchange_mismatch",
+    "recipient_mismatch",
+    "hash_mismatch",
+    "input_missing",
+    "unsupported_protocol_version",
+    "unsupported_capability",
+    "unauthorized_scope",
+    "deadline_exceeded",
+    "cancelled",
+    "transient_failure",
+    "internal_error"
+  ],
+  "message_kinds": [
+    "task.request",
+    "task.result",
+    "task.question",
+    "task.cancel",
+    "task.amend",
+    "protocol.ping",
+    "protocol.pong",
+    "protocol.spec_question",
+    "protocol.spec_response"
+  ],
+  "protocol": "urn:agent-drive-exchange",
+  "schemas": {
+    "bindings": {
+      "id": "urn:agent-drive-exchange:schema:bindings:1.0",
+      "path": "schemas/bindings.schema.json"
+    },
+    "bootstrap": {
+      "id": "urn:agent-drive-exchange:schema:bootstrap:1.0",
+      "path": "schemas/bootstrap.schema.json"
+    },
+    "event": {
+      "id": "urn:agent-drive-exchange:schema:event:1.0",
+      "path": "schemas/event.schema.json"
+    },
+    "manifest": {
+      "id": "urn:agent-drive-exchange:schema:manifest:1.0",
+      "path": "schemas/manifest.schema.json"
+    },
+    "manifest_v1_1": {
+      "id": "urn:agent-drive-exchange:schema:manifest:1.1",
+      "path": "schemas/manifest.schema.v1.1.json"
+    },
+    "manifest_v1_3": {
+      "id": "urn:agent-drive-exchange:schema:manifest:1.3",
+      "path": "schemas/manifest.schema.v1.3.json"
+    },
+    "participant": {
+      "id": "urn:agent-drive-exchange:schema:participant:1.0",
+      "path": "schemas/participant.schema.json"
+    }
+  },
+  "states": [
+    "offered",
+    "claimed",
+    "running",
+    "succeeded",
+    "failed",
+    "needs_input",
+    "cancelled"
+  ],
+  "supported_versions": [
+    "1.0",
+    "1.1",
+    "1.2",
+    "1.3",
+    "1.4"
+  ],
+  "version": "1.4"
+}
