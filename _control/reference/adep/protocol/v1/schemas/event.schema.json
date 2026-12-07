@@ -1,0 +1,76 @@
+{
+  "$id": "urn:agent-drive-exchange:schema:event:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "actor": {
+      "type": "string"
+    },
+    "attempt": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "details": {
+      "type": "object"
+    },
+    "event": {
+      "enum": [
+        "claimed",
+        "started",
+        "heartbeat",
+        "result_created",
+        "succeeded",
+        "failed",
+        "needs_input",
+        "cancelled",
+        "reclaimed",
+        "quarantined"
+      ],
+      "type": "string"
+    },
+    "exchange_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "lease_until": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "protocol": {
+      "const": "urn:agent-drive-exchange"
+    },
+    "sequence": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0"
+    },
+    "worker_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "protocol",
+    "version",
+    "exchange_id",
+    "task_id",
+    "sequence",
+    "event",
+    "actor",
+    "created_at",
+    "attempt"
+  ],
+  "title": "ADEP v1 Event",
+  "type": "object"
+}

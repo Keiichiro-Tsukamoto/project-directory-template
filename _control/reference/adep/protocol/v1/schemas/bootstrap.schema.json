@@ -1,0 +1,37 @@
+{
+  "$id": "urn:agent-drive-exchange:schema:bootstrap:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "exchange_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "protocol": {
+      "const": "urn:agent-drive-exchange"
+    },
+    "protocol_path": {
+      "const": "protocol/v1/protocol.json"
+    },
+    "root_name": {
+      "const": "AI-Exchange"
+    },
+    "version": {
+      "const": "1.0"
+    }
+  },
+  "required": [
+    "protocol",
+    "version",
+    "exchange_id",
+    "root_name",
+    "protocol_path",
+    "created_at"
+  ],
+  "title": "ADEP v1 Bootstrap",
+  "type": "object"
+}

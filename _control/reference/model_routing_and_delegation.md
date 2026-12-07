@@ -6,6 +6,8 @@
 
 ## 一つのタスクを分担する
 
+Driveで別サービスに作業を渡す場合だけ、[ADEPによる外部への受渡し手順](drive_delegation.md)を読む。
+
 分解・依存関係・承認の区切り・完了通知・進捗確認は、[`workspace:library/current/skills/task-decomposition/SKILL.md`](../../library/current/skills/task-decomposition/SKILL.md)を読んで従う。同スキルの「タスク・サブタスク」は分解した作業単位を含み、すべてを`tasks.md`へ登録する意味ではない。一つの`active`タスクの親が、そのWIP内で分担と進捗を記録する。管理タスクもprojectも`active`最大一件を維持する。
 
 - **親**：タスクを選択・開始した担当。管理表・タスク詳細の更新、入力登録、子への割当、結果の検収・統合、承認依頼、反映・完了処理を担当する。必要な承認や既存の管理操作手順は省略しない。

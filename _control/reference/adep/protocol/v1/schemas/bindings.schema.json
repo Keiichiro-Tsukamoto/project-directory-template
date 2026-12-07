@@ -1,0 +1,85 @@
+{
+  "$id": "urn:agent-drive-exchange:schema:bindings:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "binding_epoch": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "exchange_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "folders": {
+      "additionalProperties": {
+        "properties": {
+          "drive_file_id": {
+            "type": "string"
+          },
+          "logical_path": {
+            "type": "string"
+          },
+          "web_view_link": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "logical_path",
+          "drive_file_id"
+        ],
+        "type": "object"
+      },
+      "type": "object"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "generated_by": {
+      "type": "string"
+    },
+    "protocol": {
+      "const": "urn:agent-drive-exchange"
+    },
+    "root": {
+      "properties": {
+        "drive_file_id": {
+          "type": "string"
+        },
+        "logical_path": {
+          "const": "/"
+        },
+        "web_view_link": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "logical_path",
+        "drive_file_id"
+      ],
+      "type": "object"
+    },
+    "version": {
+      "const": "1.0"
+    }
+  },
+  "required": [
+    "protocol",
+    "version",
+    "exchange_id",
+    "binding_epoch",
+    "generated_at",
+    "generated_by",
+    "root",
+    "folders"
+  ],
+  "title": "ADEP v1 Bindings",
+  "type": "object"
+}

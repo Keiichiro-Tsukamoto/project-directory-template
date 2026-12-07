@@ -1,0 +1,108 @@
+{
+  "$id": "urn:agent-drive-exchange:schema:participant:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "capabilities": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9.-]*$",
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "last_seen_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "logical_queue_path": {
+      "type": "string"
+    },
+    "max_input_mb": {
+      "minimum": 0,
+      "type": "number"
+    },
+    "poll_interval_sec": {
+      "minimum": 60,
+      "type": "integer"
+    },
+    "profile": {
+      "enum": [
+        "0",
+        "1",
+        "2"
+      ],
+      "type": "string"
+    },
+    "protocol": {
+      "const": "urn:agent-drive-exchange"
+    },
+    "protocol_versions": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "queue_folder_ids": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "properties": {
+        "active": {
+          "type": "string"
+        },
+        "dead_letter": {
+          "type": "string"
+        },
+        "done": {
+          "type": "string"
+        },
+        "failed": {
+          "type": "string"
+        },
+        "inbox": {
+          "type": "string"
+        },
+        "waiting": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "verification_status": {
+      "enum": [
+        "declared",
+        "verifying",
+        "verified",
+        "suspended"
+      ],
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0"
+    }
+  },
+  "required": [
+    "protocol",
+    "version",
+    "id",
+    "display_name",
+    "protocol_versions",
+    "logical_queue_path",
+    "capabilities",
+    "verification_status",
+    "profile"
+  ],
+  "title": "ADEP v1 Participant",
+  "type": "object"
+}
