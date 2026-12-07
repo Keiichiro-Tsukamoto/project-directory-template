@@ -1,12 +1,43 @@
-"""管理表・登録パスの読取専用検査。登録済み参照記述以外の業務本文や未登録資料を走査しない。"""
+"""管理表・登録パス・管理文書の読取専用検査。登録済み参照記述以外の業務本文や未登録資料を走査しない。"""
 import argparse
 import json
+import re
 from pathlib import Path
 
 from dependency_model import Stopped, model_root, local_path, parse, check_pending
 from source_model import table, project_directories
 from external_descriptors import (descriptor_fields, is_external_descriptor,
     has_descriptor_heading, validate_descriptors)
+
+
+def check_sections(path, root, required, blocked=False):
+    """管理文書の第2レベル見出しと、停止中の記録の有無だけを見る。"""
+    sections = {}
+    section = None
+    fence = None
+    for line in path.read_text(encoding='utf-8-sig').splitlines():
+        marker = re.match(r'^ {0,3}(\x60{3,}|~{3,})(.*)$', line)
+        if fence:
+            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
+                fence = None
+            continue
+        if marker:
+            fence = marker[1]
+            continue
+        heading = re.match(r'^ {0,3}(#{1,6})(?:[ \t]+(.*)|$)', line)
+        if heading and len(heading[1]) <= 2:
+            section = None
+            if len(heading[1]) == 2:
+                section = re.sub(r'[ \t]+#+$', '', (heading[2] or '').strip())
+                sections.setdefault(section, [])
+        elif section is not None and line.strip():
+            sections[section].append(line)
+    label = path.relative_to(root).as_posix()
+    missing = [name for name in required if name not in sections]
+    if missing:
+        raise Stopped(f'{label}: 必須見出しがありません: {", ".join(missing)}')
+    if blocked and not sections['Notes']:
+        raise Stopped(f'{label}: blocked の Notes が空です。停止理由と再開条件を記録してください')
 
 
 def validate(root):
@@ -29,8 +60,10 @@ def validate(root):
                     return local_path(root, value)
                 return local_path(root, 'workspace:' + prefix + value)
             if project is not None:
-                if not scoped('_control/project.md').is_file():
+                definition = scoped('_control/project.md')
+                if not definition.is_file():
                     raise Stopped('project定義がファイルではない')
+                check_sections(definition, root, ('Background', 'Purpose', 'Goal'))
             tasks_path = local_path(root, 'workspace:' + (control / 'tasks.md').relative_to(root).as_posix())
             context_path = local_path(root, 'workspace:' + (control / 'context.md').relative_to(root).as_posix())
             tasks = table(tasks_path, ['Task ID', 'Name', 'Status', 'Detail'])
@@ -46,6 +79,9 @@ def validate(root):
                 checked += 1
             if list(states.values()).count('active') > 1:
                 raise Stopped('同一範囲にactiveが複数ある')
+            for tid, state in states.items():
+                if state != 'done':
+                    check_sections(details[tid], root, ('Background', 'Purpose', 'Goal', 'Notes'), state == 'blocked')
             seen = set()
             registered = []
             for tid, value in table(context_path, ['Task ID', 'File']):
@@ -117,7 +153,7 @@ def validate(root):
         checked += len(rows) + 1
         return {'passed': True, 'checked': checked, 'projects': len(projects),
                 'warning_details': warnings,
-                'scope': '管理表の形式・状態・配置・登録先の実在。登録済み参照記述のv2/v3形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
+                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。登録済み参照記述のv2/v3形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
     except (Stopped, OSError, UnicodeError, ValueError) as exc:
         return {'passed': False, 'checked': checked, 'reason': str(exc)}
 
