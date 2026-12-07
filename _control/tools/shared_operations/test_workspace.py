@@ -14,6 +14,9 @@ from validate_workspace import validate
 from source_model import protect_inputs, Stopped
 
 
+TASK = '# Task\n\n## Background\n\n## Purpose\n\n## Goal\n\n## Notes\n'
+
+
 class DistributionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix='workspace-test-')
@@ -35,7 +38,7 @@ class DistributionTests(unittest.TestCase):
         self.put(prefix + '_control/project.md', '# Project\n\n## Background\n背景\n## Purpose\n目的\n## Goal\n目標\n')
         location = 'archive' if state == 'done' else 'wip'
         self.put(prefix + '_control/tasks.md', f'# Tasks\n\n| Task ID | Name | Status | Detail |\n|---|---|---|---|\n| T-001 | 作業 | {state} | {location}/T-001.md |\n')
-        self.put(prefix + location + '/T-001.md', '# Task\n')
+        self.put(prefix + location + '/T-001.md', TASK)
         self.put(prefix + '_control/context.md', '# Context\n\n| Task ID | File |\n|---|---|\n')
 
     def input(self, value, name='P-001'):
@@ -88,8 +91,32 @@ class DistributionTests(unittest.TestCase):
         self.project()
         path = self.root / 'projects/P-001/_control/tasks.md'
         path.write_text(path.read_text() + '| T-002 | 別作業 | active | wip/T-002.md |\n')
-        self.put('projects/P-001/wip/T-002.md', '# Task\n')
+        self.put('projects/P-001/wip/T-002.md', TASK)
         self.assertFalse(validate(self.root)['passed'])
+
+    def test_required_project_headings(self):
+        self.project()
+        self.put('projects/P-001/_control/project.md', '~~~md\n## Background\n~~~\n## Purpose\n## Goal\n')
+        self.assertIn('必須見出しがありません: Background', validate(self.root).get('reason', ''))
+
+    def test_required_open_task_headings(self):
+        self.project()
+        self.put('projects/P-001/wip/T-001.md', TASK.replace('## Goal', '### Goal'))
+        self.assertIn('wip/T-001.md: 必須見出しがありません: Goal', validate(self.root).get('reason', ''))
+
+    def test_blocked_notes_require_record(self):
+        self.project(state='blocked')
+        path = 'projects/P-001/wip/T-001.md'
+        self.put(path, TASK + '  \n')
+        self.assertIn('blocked の Notes が空', validate(self.root).get('reason', ''))
+        self.put(path, TASK + '\n- 停止理由: 入力未着\n- 再開条件: 入力受領\n')
+        self.assertTrue(validate(self.root)['passed'])
+
+    def test_uninitialized_project_and_archived_task(self):
+        self.project(state='done')
+        self.put('projects/P-001/_control/project.md', '## Background\n## Purpose\n## Goal\n')
+        self.put('projects/P-001/archive/T-001.md', '# 旧記録\n')
+        self.assertTrue(validate(self.root)['passed'])
 
     def test_04_missing_input_stops(self):
         self.project(); self.input('reference/missing.md')
@@ -353,7 +380,7 @@ class DistributionTests(unittest.TestCase):
         self.project()
         self.put('projects/P-001/current/input.txt', 'project input')
         self.put('_control/tasks.md', '# Tasks\n\n| Task ID | Name | Status | Detail |\n|---|---|---|---|\n| T-001 | 管理 | active | wip/T-001.md |\n')
-        self.put('_control/wip/T-001.md', '# Task\n')
+        self.put('_control/wip/T-001.md', TASK)
         self.put('_control/wip/input.txt', 'management input')
         for context, logical, relative in (
             ('projects/P-001/_control/context.md',
@@ -378,7 +405,7 @@ class DistributionTests(unittest.TestCase):
         self.put('projects/P-001-other/current/input.txt', 'other project input')
         self.put('profiles/test-user/current/input.txt', 'profile input')
         self.put('_control/tasks.md', '# Tasks\n\n| Task ID | Name | Status | Detail |\n|---|---|---|---|\n| T-001 | 管理 | active | wip/T-001.md |\n')
-        self.put('_control/wip/T-001.md', '# Task\n')
+        self.put('_control/wip/T-001.md', TASK)
         header = '# Context\n\n| Task ID | File |\n|---|---|\n'
         for context in ('projects/P-001/_control/context.md', '_control/context.md'):
             for logical in ('workspace:projects/P-001-other/current/input.txt',
