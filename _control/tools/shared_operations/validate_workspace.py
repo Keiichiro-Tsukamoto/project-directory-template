@@ -44,6 +44,28 @@ def check_sections(path, root, required, blocked=False):
 PLAN_HEADING = re.compile(r'^ {0,3}#{3,6}[ \t]+実行計画[ \t]*#*[ \t]*$')
 
 
+RULES_VERSION = re.compile(r'^規則の版[ \t]*[:：][ \t]*(\S+)[ \t]*$')
+PLAN_RULES_VERSION = re.compile(r'^[ \t]*[-*][ \t]+規則の版[ \t]*[:：][ \t]*(\S+)')
+
+
+def rules_version(path):
+    """rules.mdの先頭近くにある「規則の版」を返す。なければNone。"""
+    for line in path.read_text(encoding='utf-8-sig').splitlines()[:10]:
+        match = RULES_VERSION.match(line.strip())
+        if match:
+            return match[1]
+    return None
+
+
+def plan_rules_version(notes):
+    """Notesの実行計画に書かれた規則の版を返す。なければNone。"""
+    for line in notes:
+        match = PLAN_RULES_VERSION.match(line)
+        if match:
+            return match[1].strip('`')
+    return None
+
+
 def has_plan(notes):
     """Notes内に「実行計画」の下位見出しがあるかだけを見る。計画の内容は検査しない。"""
     return any(PLAN_HEADING.match(line) for line in notes)
@@ -55,7 +77,7 @@ def validate(root):
     try:
         root = model_root(root)
         check_pending(root / '_control')
-        local_path(root, 'workspace:_control/rules.md')
+        current_rules = rules_version(local_path(root, 'workspace:_control/rules.md'))
         projects = project_directories(root)
         descriptors, registered_inputs = [], set()
         for project in [None, *projects]:
@@ -96,6 +118,11 @@ def validate(root):
                         label = details[tid].relative_to(root).as_posix()
                         warnings.append({'warning': f'task_plan_missing:{label}',
                                          'detail': 'activeのタスク詳細のNotesに「### 実行計画」がありません。作業を続ける前に実行計画を書いてください'})
+                    planned = plan_rules_version(sections['Notes']) if state == 'active' else None
+                    if planned and current_rules and planned != current_rules:
+                        label = details[tid].relative_to(root).as_posix()
+                        warnings.append({'warning': f'rules_version_mismatch:{label}',
+                                         'detail': f'実行計画は規則の版{planned}で書かれていますが、今の規則は{current_rules}です。計画が使う共通ガイドを読み直し、計画を直してください'})
             seen = set()
             registered = []
             for tid, value in table(context_path, ['Task ID', 'File']):
@@ -168,7 +195,7 @@ def validate(root):
         checked += len(rows) + 1
         return {'passed': True, 'checked': checked, 'projects': len(projects),
                 'warning_details': warnings,
-                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無（警告のみ）。登録済み参照記述のv2/v3/v4形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
+                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無と、計画に書かれた規則の版の食い違い（警告のみ）。登録済み参照記述のv2/v3/v4形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
     except (Stopped, OSError, UnicodeError, ValueError) as exc:
         return {'passed': False, 'checked': checked, 'reason': str(exc)}
 

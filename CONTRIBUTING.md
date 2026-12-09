@@ -33,6 +33,8 @@ Semantic Versioningを使い、タグは`vMAJOR.MINOR.PATCH`とします。公�
 - MINOR：既存運用を維持できる追加
 - PATCH：意図した運用や入出力を変えない修正
 
+リリースの準備では、版の表記を3か所そろえて更新します：`README.md`、`.github/distribution/build.py`、`_control/rules.md`の`規則の版`。`rules.md`の版は、利用者の作業領域で古い規則を前提にした計画を見つけるために使います。3か所がそろっていることは単体テストで確かめます。
+
 検証済みPRのmainへのマージ後、対象commitと配布ファイルを照合し、人の承認を得て注釈付きタグとGitHub Releaseを公開します。公開済みタグを付け替えません。GitHub Releaseを公開変更履歴の正本とし、変更点、移行要否、検証結果、既知の制約、直前版を記載します。重大な不具合・脆弱性は通常のまとめを待たず修正版を出します。
 
 保守対象は[対応バージョン](_control/reference/operation_guide.md#対応バージョン)を参照してください。公開候補には開発project、試験データ、個人情報、秘密情報を含めないでください。
