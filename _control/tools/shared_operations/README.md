@@ -6,7 +6,7 @@
 
 ## 管理表の検査
 
-関係する管理表への書込みを止めてから、作業領域ルートで`python3 -B _control/tools/shared_operations/validate_workspace.py --root .`を実行する。作業領域管理と各projectの管理表、および登録されたパスの実在を確認する。project定義と未完了タスク詳細の必須見出し、`blocked`の詳細で`Notes`が空でないことも確認する。`active`の詳細の`Notes`に`### 実行計画`の見出しがなければ、`warning_details`に`task_plan_missing`の警告を出す。実行計画に書かれた`規則の版`が`_control/rules.md`の版と違えば、`rules_version_mismatch`の警告を出す。過去のタスクとの互換のため、これは不合格にしない。記録の内容の妥当性は判定しない。登録されたMarkdownの先頭の空行を除く見出しが`# 外部リソース:`なら、配置にかかわらず既存v2/v3の項目・条件も確認する。従来の`reference/external/`等の参照記述は見出しが壊れていても検査し、先頭`_`の共通ひな型、通常のMarkdown、未登録資料は参照記述として検査しない。snapshotの相対パスは記述の所有範囲（project・library・profile・管理範囲）を基準にし、`workspace:`は作業領域ルートから解決する。参照記述以外の業務本文は利用しない。成功時は終了コード0、停止時は2。外部の権限・実内容・鮮度、承認の有無はこの検査では確認しない。検査が必須の場面では、不合格・未実施のまま反映や配布を行わない。
+関係する管理表への書込みを止めてから、作業領域ルートで`python3 -B _control/tools/shared_operations/validate_workspace.py --root .`を実行する。作業領域管理と各projectの管理表、および登録されたパスの実在を確認する。project定義と未完了タスク詳細の必須見出し、`blocked`の詳細で`Notes`が空でないことも確認する。`active`の詳細の`Notes`に`### 実行計画`の見出しがなければ、`warning_details`に`task_plan_missing`の警告を出す。実行計画に書かれた`規則の版`が`_control/rules.md`の版と違えば、`rules_version_mismatch`の警告を出す。`project.md`の`決定事項`の節が参照するTask IDが、そのprojectの`tasks.md`になければ、`decision_task_missing`の警告を出す。過去のタスクとの互換のため、これは不合格にしない。記録の内容の妥当性は判定しない。登録されたMarkdownの先頭の空行を除く見出しが`# 外部リソース:`なら、配置にかかわらず既存v2/v3の項目・条件も確認する。従来の`reference/external/`等の参照記述は見出しが壊れていても検査し、先頭`_`の共通ひな型、通常のMarkdown、未登録資料は参照記述として検査しない。snapshotの相対パスは記述の所有範囲（project・library・profile・管理範囲）を基準にし、`workspace:`は作業領域ルートから解決する。参照記述以外の業務本文は利用しない。成功時は終了コード0、停止時は2。外部の権限・実内容・鮮度、承認の有無はこの検査では確認しない。検査が必須の場面では、不合格・未実施のまま反映や配布を行わない。
 
 `external_descriptors.py`は作業領域検査で使う外部参照スキーマ版2・3・4の検査モジュールである。Pythonを使わない基本運用の必須条件にはしない。参照記述について、次の場合は`warning_details`に警告を出す。不合格にはしない。
 
