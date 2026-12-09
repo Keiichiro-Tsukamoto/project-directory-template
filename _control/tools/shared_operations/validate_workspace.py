@@ -38,6 +38,15 @@ def check_sections(path, root, required, blocked=False):
         raise Stopped(f'{label}: 必須見出しがありません: {", ".join(missing)}')
     if blocked and not sections['Notes']:
         raise Stopped(f'{label}: blocked の Notes が空です。停止理由と再開条件を記録してください')
+    return sections
+
+
+PLAN_HEADING = re.compile(r'^ {0,3}#{3,6}[ \t]+実行計画[ \t]*#*[ \t]*$')
+
+
+def has_plan(notes):
+    """Notes内に「実行計画」の下位見出しがあるかだけを見る。計画の内容は検査しない。"""
+    return any(PLAN_HEADING.match(line) for line in notes)
 
 
 def validate(root):
@@ -81,7 +90,12 @@ def validate(root):
                 raise Stopped('同一範囲にactiveが複数ある')
             for tid, state in states.items():
                 if state != 'done':
-                    check_sections(details[tid], root, ('Background', 'Purpose', 'Goal', 'Notes'), state == 'blocked')
+                    sections = check_sections(details[tid], root, ('Background', 'Purpose', 'Goal', 'Notes'), state == 'blocked')
+                    # 実行計画は後方互換のため警告だけにする。activeだけを対象にする。
+                    if state == 'active' and not has_plan(sections['Notes']):
+                        label = details[tid].relative_to(root).as_posix()
+                        warnings.append({'warning': f'task_plan_missing:{label}',
+                                         'detail': 'activeのタスク詳細のNotesに「### 実行計画」がありません。作業を続ける前に実行計画を書いてください'})
             seen = set()
             registered = []
             for tid, value in table(context_path, ['Task ID', 'File']):
@@ -153,7 +167,7 @@ def validate(root):
         checked += len(rows) + 1
         return {'passed': True, 'checked': checked, 'projects': len(projects),
                 'warning_details': warnings,
-                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。登録済み参照記述のv2/v3形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
+                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無（警告のみ）。登録済み参照記述のv2/v3形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
     except (Stopped, OSError, UnicodeError, ValueError) as exc:
         return {'passed': False, 'checked': checked, 'reason': str(exc)}
 
