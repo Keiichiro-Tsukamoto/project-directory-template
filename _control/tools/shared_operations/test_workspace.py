@@ -1,5 +1,6 @@
 """配布固有の差分と管理表検査の代表確認。実環境は変更しない。"""
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -127,6 +128,31 @@ class DistributionTests(unittest.TestCase):
         self.put(path, TASK + '\n```md\n### 実行計画\n```\n')
         self.assertTrue([item for item in validate(self.root)['warning_details']
                          if item['warning'].startswith('task_plan_missing:')])
+
+    def test_rules_version_mismatch_is_warning(self):
+        self.project()
+        version = re.search(r'^規則の版: (\S+)$', (DIST / '_control/rules.md').read_text(), re.M)[1]
+        path = 'projects/P-001/wip/T-001.md'
+        names = lambda result: {item['warning'].split(':', 1)[0] for item in result['warning_details']}
+        self.put(path, TASK + f'\n### 実行計画\n\n- 規則の版：{version}\n- 分解：不要\n')
+        result = validate(self.root)
+        self.assertTrue(result['passed'], result)
+        self.assertNotIn('rules_version_mismatch', names(result))
+        self.put(path, TASK + '\n### 実行計画\n\n- 規則の版：0.0.1\n- 分解：不要\n')
+        result = validate(self.root)
+        self.assertTrue(result['passed'], result)
+        self.assertIn('rules_version_mismatch', names(result))
+        self.put(path, TASK + '\n### 実行計画\n\n- 分解：不要\n')
+        self.assertNotIn('rules_version_mismatch', names(validate(self.root)))
+
+    def test_rules_version_matches_release_files(self):
+        build = DIST / '.github/distribution/build.py'
+        if not build.is_file():
+            self.skipTest('配布元リポジトリでだけ確かめる')
+        rules = re.search(r'^規則の版: (\S+)$', (DIST / '_control/rules.md').read_text(), re.M)[1]
+        readme = re.search(r'これはv(\S+)の作業領域版です', (DIST / 'README.md').read_text())[1]
+        manifest = re.search(r'"version": "([^"]+)"', build.read_text())[1]
+        self.assertEqual({rules, readme, manifest}, {rules}, (rules, readme, manifest))
 
     def test_plan_warning_skips_non_active_tasks(self):
         for state in ('pending', 'blocked', 'done'):
