@@ -154,6 +154,21 @@ class DistributionTests(unittest.TestCase):
         manifest = re.search(r'"version": "([^"]+)"', build.read_text())[1]
         self.assertEqual({rules, readme, manifest}, {rules}, (rules, readme, manifest))
 
+    def test_decision_task_reference_is_warning(self):
+        self.project(state='done')
+        definition = 'projects/P-001/_control/project.md'
+        base = '# Project\n\n## Background\n背景\n## Purpose\n目的\n## Goal\n目標\n'
+        names = lambda result: {item['warning'] for item in result['warning_details']}
+        self.put(definition, base + '\n## 決定事項\n\n- 2026-12-10 正本はGoogleドキュメント（理由：共有のため／T-001）\n'
+                 '- 2026-12-10 共通の判断に従う（workspace#T-009）\n')
+        result = validate(self.root)
+        self.assertTrue(result['passed'], result)
+        self.assertFalse([w for w in names(result) if w.startswith('decision_task_missing:')])
+        self.put(definition, base + '\n## 決定事項\n\n- 2026-12-10 別の決定（T-007）\n')
+        result = validate(self.root)
+        self.assertTrue(result['passed'], result)
+        self.assertIn('decision_task_missing:projects/P-001/T-007', names(result))
+
     def test_plan_warning_skips_non_active_tasks(self):
         for state in ('pending', 'blocked', 'done'):
             with self.subTest(state=state):

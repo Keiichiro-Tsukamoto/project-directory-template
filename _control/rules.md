@@ -111,6 +111,7 @@
 |---|---|
 | `project.md`の`Background / Purpose / Goal` | 背景、目的、達成する目標 |
 | `project.md`の任意の`Notes` | タスクに属さない案件全体の補記。[案件の現況と定常運用](reference/operation_guide.md#案件の現況と定常運用)に従う |
+| `project.md`の任意の`決定事項` | 今も効いていて、後のタスクの判断を縛る決定。1件を1行で書き、決めたTask IDを添える。[決定事項](reference/operation_guide.md#決定事項)に従う |
 | `tasks.md`の`Task ID / Name / Status / Detail` | 範囲内で一意なID、人向けの名前、状態、詳細の場所 |
 | `context.md`の`Task ID / File` | そのタスクで使える正規入力（1行に1ファイル）。読んでよいという許可であり、まとめて読めという指示ではない |
 | `workspace:_control/dependencies.md`の`Consumer / Source` | 現行成果物が、別の範囲の実体を継続して必要とする関係。削除・移動・置換の前に影響を確かめるために使う |
@@ -122,7 +123,7 @@
 - `blocked`：理由を記録して停止中
 - `done`：承認と完了処理が済んだ
 
-タスク詳細は`Background / Purpose / Goal / Notes`を持つ。未完了の間は`wip/`、完了後は`archive/`に置く。対象タスク自身の詳細はcontextに登録しない。他の範囲のタスク詳細を入力に使うときは登録する。範囲をまたいでIDを書くときは`workspace#T-001`や`projects/<project-id>#T-001`とする。
+タスク詳細は`Background / Purpose / Goal / Notes`を持つ。未完了の間は`wip/`、完了後は`archive/`に置く。完了したタスクの詳細は、決定と成果物の経緯の記録なので、`tasks.md`の行と対で残す。`archive/`は不要物の置き場所ではない（不要物は`archive/discarded/`）。対象タスク自身の詳細はcontextに登録しない。他の範囲のタスク詳細を入力に使うときは登録する。範囲をまたいでIDを書くときは`workspace#T-001`や`projects/<project-id>#T-001`とする。
 
 contextに入力行を置けるのは、同じ管理範囲の`tasks.md`で`pending / active / blocked`のTask IDだけ。状態の原本を`tasks.md`の一か所にするため、contextには状態の列を持たず、Task IDで`tasks.md`と照合する。`pending`の行は開始待ち、`blocked`の行は再開用。contextは実在するファイルの一覧なので、まだないパスの予約には使わない。対応するTask IDがない行と`done`の行は、不整合として扱う。タスクを完了する前に、後続が必要とする参照を引き継いでから、そのタスクの行を消す。
 
@@ -172,7 +173,7 @@ contextに入力行を置けるのは、同じ管理範囲の`tasks.md`で`pendi
 - 依頼済みの共有検討を、ルートの`pending`タスク・詳細・入力行として登録する
 - 自分の成果物の依存行を更新する
 
-参照元を削除・移動・置換する前に、`workspace:_control/reference/operation_guide.md`の[「参照元の削除・移動・置換」](reference/operation_guide.md#参照元の削除移動置換)を読む。この検査に限り、`projects/`直下の名前、ルートと各projectの`tasks.md / context.md`、ルートの`dependencies.md`を確認してよい。表を取得・解釈できなければ、参照ゼロと判定しない。
+参照元を削除・移動・置換する前に、`workspace:_control/reference/operation_guide.md`の[「参照元の削除・移動・置換」](reference/operation_guide.md#参照元の削除移動置換)を読む。この検査に限り、`projects/`直下の名前、ルートと各projectの`tasks.md / context.md`、各projectの`project.md`の`決定事項`の節、ルートの`dependencies.md`を確認してよい。表を取得・解釈できなければ、参照ゼロと判定しない。
 
 `dependencies.md`は操作の前に影響を確かめるための記録で、Finderなどからの直接削除は防げない。使う前にも、入力が存在するか確かめる。固定複製は元projectの削除に備えるもので、複製先や作業領域全体が消えることまでは守れない。
 
@@ -203,7 +204,6 @@ contextに入力行を置けるのは、同じ管理範囲の`tasks.md`で`pendi
 | Driveへの保存・交代引継ぎ・取得後のローカル整理 | [`workspace:_control/reference/remote_workspace.md`](reference/remote_workspace.md) |
 | Git・ハッシュ・差分・成果物の一式化 | [`workspace:_control/reference/git_artifact_management.md`](reference/git_artifact_management.md) |
 | モデル選択・委譲・分業・並列化 | [`workspace:_control/reference/model_routing_and_delegation.md`](reference/model_routing_and_delegation.md) |
-| 複数タスクに影響する判断の記録 | [`workspace:_control/reference/architecture_decision_records.md`](reference/architecture_decision_records.md) |
 
 更新・フィードバックなどのスキルは、人が指定したもの、または使える説明から一つに決まるものだけを読む。場所が分からなければ、正確なパスを確認する。未登録のスキルを探したり、まとめて読んだりしない。スキルによって本規則が緩むことはない。
 

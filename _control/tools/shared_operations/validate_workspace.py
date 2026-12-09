@@ -66,6 +66,14 @@ def plan_rules_version(notes):
     return None
 
 
+DECISION_TASK = re.compile(r'(?<![#\w/-])(T-\d+)\b')
+
+
+def decision_task_ids(lines):
+    """決定事項の行にある、同じprojectのTask IDを返す。範囲をまたぐ「…#T-001」は対象外。"""
+    return {match for line in lines for match in DECISION_TASK.findall(line)}
+
+
 def has_plan(notes):
     """Notes内に「実行計画」の下位見出しがあるかだけを見る。計画の内容は検査しない。"""
     return any(PLAN_HEADING.match(line) for line in notes)
@@ -94,7 +102,7 @@ def validate(root):
                 definition = scoped('_control/project.md')
                 if not definition.is_file():
                     raise Stopped('project定義がファイルではない')
-                check_sections(definition, root, ('Background', 'Purpose', 'Goal'))
+                project_sections = check_sections(definition, root, ('Background', 'Purpose', 'Goal'))
             tasks_path = local_path(root, 'workspace:' + (control / 'tasks.md').relative_to(root).as_posix())
             context_path = local_path(root, 'workspace:' + (control / 'context.md').relative_to(root).as_posix())
             tasks = table(tasks_path, ['Task ID', 'Name', 'Status', 'Detail'])
@@ -108,6 +116,11 @@ def validate(root):
                     raise Stopped('Task詳細の配置が状態と不整合')
                 states[tid], details[tid] = state, path
                 checked += 1
+            if project is not None:
+                # 決定事項の経緯は、決めたタスクの記録をTask IDでたどる。行が消えると経緯を失う。
+                for missing in sorted(decision_task_ids(project_sections.get('決定事項', [])) - set(states)):
+                    warnings.append({'warning': f'decision_task_missing:{prefix}{missing}',
+                                     'detail': 'project.mdの決定事項が参照するTask IDがtasks.mdにありません。決定の経緯をたどれません'})
             if list(states.values()).count('active') > 1:
                 raise Stopped('同一範囲にactiveが複数ある')
             for tid, state in states.items():
@@ -195,7 +208,7 @@ def validate(root):
         checked += len(rows) + 1
         return {'passed': True, 'checked': checked, 'projects': len(projects),
                 'warning_details': warnings,
-                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無と、計画に書かれた規則の版の食い違い（警告のみ）。登録済み参照記述のv2/v3/v4形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
+                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無と、計画に書かれた規則の版の食い違い、project.mdの決定事項が参照するTask IDの実在（警告のみ）。登録済み参照記述のv2/v3/v4形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
     except (Stopped, OSError, UnicodeError, ValueError) as exc:
         return {'passed': False, 'checked': checked, 'reason': str(exc)}
 
