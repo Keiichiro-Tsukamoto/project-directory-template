@@ -1,4 +1,6 @@
 """共有管理操作。利用者向け入口はmanage.py。"""
+import re
+
 from dependency_model import (Stopped, model_root, local_path, parse,
                               check_pending, commit)
 from locking import locks
@@ -21,7 +23,6 @@ def table_bytes(raw, columns):
         if len(parts) != len(columns) + 2 or parts[0] or parts[-1]:
             raise Stopped('管理表形式不正')
         return [x.strip() for x in parts[1:-1]]
-    import re
     if cells(rows[0]) != columns or any(not re.fullmatch(r':?-{3,}:?', x) for x in cells(rows[1])):
         raise Stopped('管理表定義不一致')
     return [cells(x) for x in rows[2:]]
@@ -47,6 +48,40 @@ def project_directories(root):
     return result
 
 
+def check_sections(path, root, required, blocked=False):
+    """管理文書の第2レベル見出しと、停止中の記録の有無だけを見る。"""
+    sections = {}
+    section = None
+    fence = None
+    for line in path.read_text(encoding='utf-8-sig').splitlines():
+        marker = re.match(r'^ {0,3}(\x60{3,}|~{3,})(.*)$', line)
+        if fence:
+            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
+                fence = None
+            continue
+        if marker:
+            fence = marker[1]
+            continue
+        heading = re.match(r'^ {0,3}(#{1,6})(?:[ \t]+(.*)|$)', line)
+        if heading and len(heading[1]) <= 2:
+            section = None
+            if len(heading[1]) == 2:
+                section = re.sub(r'[ \t]+#+$', '', (heading[2] or '').strip())
+                sections.setdefault(section, [])
+        elif section is not None and line.strip():
+            sections[section].append(line)
+    label = path.relative_to(root).as_posix()
+    missing = [name for name in required if name not in sections]
+    if missing:
+        raise Stopped(f'{label}: 必須見出しがありません: {", ".join(missing)}')
+    if blocked and not sections['Notes']:
+        raise Stopped(f'{label}: blocked の Notes が空です。停止理由と再開条件を記録してください')
+    return sections
+
+
+DECISION_SOURCE = re.compile(r'`(workspace:library/current/[^`]+)`')
+
+
 def protect_inputs(root, target):
     scopes = [root, *project_directories(root)]
     for scope in scopes:
@@ -63,6 +98,13 @@ def protect_inputs(root, target):
             states[task_id] = status
         if list(states.values()).count('active') > 1:
             raise Stopped('active重複')
+        if scope != root:
+            definition = local_path(root, 'workspace:' + (control / 'project.md').relative_to(root).as_posix())
+            sections = check_sections(definition, root, ('Background', 'Purpose', 'Goal'))
+            for line in sections.get('決定事項', ()):
+                for logical in DECISION_SOURCE.findall(line):
+                    if overlaps(target, local_path(root, logical)):
+                        raise Stopped('project.mdの決定事項が参照中')
         for task_id, value in table(control / 'context.md', ['Task ID', 'File']):
             if task_id not in states or states[task_id] == 'done':
                 raise Stopped('contextとtasksが不整合')

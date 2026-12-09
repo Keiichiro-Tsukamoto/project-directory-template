@@ -5,7 +5,7 @@
 
 ## はじめに
 
-これはv2.10.0の作業領域版です。保守対象は[対応バージョン](_control/reference/operation_guide.md#対応バージョン)を参照してください。
+これはv2.11.0の作業領域版です。保守対象は[対応バージョン](_control/reference/operation_guide.md#対応バージョン)を参照してください。
 
 ChatGPT Work・Claude Coworkの導入、Gemini Webでの再開は[アプリ別の導入と交代引継ぎ](reference/app_handoff.md)を参照してください。共有ローカルフォルダでの編集と、Drive経由で利用できる機能は異なります。
 
