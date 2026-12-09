@@ -152,7 +152,8 @@ def validate(root):
         validate_descriptors(root, descriptors, set(), record, warn,
             resolve_snapshot=snapshot,
             snapshot_mapped=lambda tid, path: (tid, path) in registered_inputs,
-            identity_scope=lambda task, path: task)
+            identity_scope=lambda task, path: task,
+            duplicate_scope=lambda task, path: owner(root / path).relative_to(root).as_posix())
         checked += len(descriptor_checks)
         warnings.extend(descriptor_warnings)
         failures = [item for item in descriptor_checks if not item['passed']]
@@ -167,7 +168,7 @@ def validate(root):
         checked += len(rows) + 1
         return {'passed': True, 'checked': checked, 'projects': len(projects),
                 'warning_details': warnings,
-                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無（警告のみ）。登録済み参照記述のv2/v3形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
+                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無（警告のみ）。登録済み参照記述のv2/v3/v4形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
     except (Stopped, OSError, UnicodeError, ValueError) as exc:
         return {'passed': False, 'checked': checked, 'reason': str(exc)}
 

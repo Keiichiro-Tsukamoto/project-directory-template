@@ -1,4 +1,4 @@
-"""Existing v2/v3 descriptor checks shared by legacy and workspace validators.
+"""Existing v2/v3 and v4 descriptor checks shared by legacy and workspace validators.
 
 Field lists and conditions are extracted unchanged from validate_template.py.
 Only path resolution, registered snapshot matching and identity scope are
@@ -76,6 +76,43 @@ NONEMPTY_EXTERNAL_FIELDS_V3 = tuple(
     }
 )
 V3_LEGACY_FIELDS = {"リソース種別", "取得範囲", "代替手段"}
+# v4: 既定値で決まる項目と、他の項目から決まる項目を省略できる。
+NONEMPTY_EXTERNAL_FIELDS_V4 = (
+    "スキーマ版",
+    "サービス",
+    "リソースID",
+    "対象",
+    "鮮度確認方法",
+    "ローカル保存",
+    "Git登録",
+)
+OPTIONAL_EXTERNAL_FIELDS_V4 = (
+    "ワークスペース",
+    "ロケーター",
+    "アクセス上の注意",
+    "構造",
+    "構成単位",
+    "構成規則",
+    "変更性",
+    "取得モード",
+    "期待するリビジョン",
+    "キャッシュ再利用",
+    "検証不能時",
+    "ローカルスナップショット",
+)
+V4_FIELD_SECTIONS = {"構成", "版の扱い"}
+V4_DEFAULTS = {
+    "ワークスペース": "",
+    "ロケーター": "",
+    "構造": "atomic",
+    "構成単位": "なし",
+    "構成規則": "なし",
+    "変更性": "mutable",
+    "取得モード": "live",
+    "期待するリビジョン": "",
+    "検証不能時": "停止",
+    "ローカルスナップショット": "",
+}
 ALLOWED_EXTERNAL_STRUCTURES = {
     "atomic",
     "composite",
@@ -101,22 +138,80 @@ SECRET_PATTERN = re.compile(
 )
 
 
+FIELD_LINE = re.compile(r"^- ([^:：]+)[:：]\s*(.*)$")
+
+
+def _field_pairs(text: str) -> list[tuple[str, str]]:
+    """v2/v3は全行を、v4は見出しなし・構成・版の扱いの節だけを項目として読む。"""
+    pairs: list[tuple[str, str]] = []
+    v4_pairs: list[tuple[str, str]] = []
+    section = None
+    fence = None
+    comment = False
+    for line in text.splitlines():
+        # HTMLコメントの中は、ひな型の説明や使わない節なので項目として読まない。
+        if comment:
+            if "-->" in line:
+                comment = False
+            continue
+        if line.lstrip().startswith("<!--"):
+            comment = "-->" not in line
+            continue
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if fence:
+            if marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence):
+                fence = None
+            continue
+        if marker:
+            fence = marker.group(1)
+            continue
+        heading = re.match(r"^ {0,3}(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$", line)
+        if heading:
+            section = heading.group(2).strip() if len(heading.group(1)) == 2 else None
+            continue
+        match = FIELD_LINE.match(line)
+        if not match:
+            continue
+        pair = (match.group(1).strip(), match.group(2).strip())
+        pairs.append(pair)
+        if section is None or section in V4_FIELD_SECTIONS:
+            v4_pairs.append(pair)
+    if ("スキーマ版", "4") in v4_pairs:
+        return v4_pairs
+    return pairs
+
+
 def descriptor_fields(path: Path) -> dict[str, str]:
     fields: dict[str, str] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        match = re.match(r"^- ([^:：]+)[:：]\s*(.*)$", line)
-        if match:
-            fields[match.group(1).strip()] = match.group(2).strip()
+    for name, value in _field_pairs(path.read_text(encoding="utf-8")):
+        fields[name] = value
     return fields
 
 
 def descriptor_field_names(path: Path) -> list[str]:
-    names: list[str] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        match = re.match(r"^- ([^:：]+)[:：]\s*(.*)$", line)
-        if match:
-            names.append(match.group(1).strip())
-    return names
+    return [name for name, _ in _field_pairs(path.read_text(encoding="utf-8"))]
+
+
+def derived_cache_reuse(mode: str, freshness_method: str) -> str:
+    """v4でキャッシュ再利用を省略したときの値。取得モードと鮮度確認方法から決まる。"""
+    if mode == "snapshot":
+        return "固定スナップショットのみ"
+    if freshness_method == "refetch":
+        return "禁止"
+    return "同一版確認時のみ"
+
+
+def normalized_v4_fields(fields: dict[str, str]) -> dict[str, str]:
+    """v4の省略項目に既定値と派生値を入れ、v3と同じ検査にかけられる形にする。"""
+    values = dict(fields)
+    for name, value in V4_DEFAULTS.items():
+        if not values.get(name):
+            values[name] = value
+    if not values.get("キャッシュ再利用"):
+        values["キャッシュ再利用"] = derived_cache_reuse(
+            values.get("取得モード", ""), values.get("鮮度確認方法", ""))
+    values["対象オブジェクト"] = values.get("対象", "")
+    return values
 
 
 def is_external_descriptor(path: Path, task_id: str) -> bool:
@@ -146,9 +241,11 @@ def path_within_root(root: Path, path: Path) -> bool:
 
 
 def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
-                         resolve_snapshot=None, snapshot_mapped=None, identity_scope=None):
+                         resolve_snapshot=None, snapshot_mapped=None, identity_scope=None,
+                         duplicate_scope=None):
     identity_paths: dict[tuple[str, ...], set[str]] = {}
-    for task_id, descriptor_path, fields in descriptors:
+    scope_paths: dict[tuple[str, ...], set[str]] = {}
+    for task_id, descriptor_path, raw_fields in descriptors:
         label = descriptor_path.as_posix()
         descriptor = root / descriptor_path
         field_names = descriptor_field_names(descriptor)
@@ -169,22 +266,35 @@ def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
             not duplicate_fields,
             f"duplicates={duplicate_fields}",
         )
-        schema_version = fields.get("スキーマ版", "")
-        expected_fields = (
-            EXTERNAL_FIELDS_V3 if schema_version == "3" else EXTERNAL_FIELDS_V2
-        )
-        required_fields = (
-            NONEMPTY_EXTERNAL_FIELDS_V3
-            if schema_version == "3"
-            else NONEMPTY_EXTERNAL_FIELDS_V2
-        )
-        missing = [field for field in expected_fields if field not in fields]
+        schema_version = raw_fields.get("スキーマ版", "")
+        if schema_version == "4":
+            known = set(NONEMPTY_EXTERNAL_FIELDS_V4) | set(OPTIONAL_EXTERNAL_FIELDS_V4)
+            unknown = sorted(name for name in raw_fields if name not in known)
+            record(
+                f"external_v4_fields_known:{label}",
+                not unknown,
+                f"unknown={unknown}",
+            )
+            expected_fields = NONEMPTY_EXTERNAL_FIELDS_V4
+            required_fields = NONEMPTY_EXTERNAL_FIELDS_V4
+            fields = normalized_v4_fields(raw_fields)
+        else:
+            fields = raw_fields
+            expected_fields = (
+                EXTERNAL_FIELDS_V3 if schema_version == "3" else EXTERNAL_FIELDS_V2
+            )
+            required_fields = (
+                NONEMPTY_EXTERNAL_FIELDS_V3
+                if schema_version == "3"
+                else NONEMPTY_EXTERNAL_FIELDS_V2
+            )
+        missing = [field for field in expected_fields if field not in raw_fields]
         record(
             f"external_fields_present:{label}",
             not missing,
             f"missing={missing}",
         )
-        empty = [field for field in required_fields if not fields.get(field)]
+        empty = [field for field in required_fields if not raw_fields.get(field)]
         record(
             f"external_required_values:{label}",
             not empty,
@@ -204,10 +314,16 @@ def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
         git_tracking = fields.get("Git登録", "")
         record(
             f"external_schema_version:{label}",
-            schema_version in {"2", "3"},
+            schema_version in {"2", "3", "4"},
             schema_version,
         )
-        if schema_version == "3":
+        if schema_version == "2":
+            warn(
+                f"external_schema_legacy:{label}",
+                "スキーマ版2の記述です。新しい記述は_template.md（スキーマ版4）から作ってください。"
+                "既存の記述は、そのままでも使えます。",
+            )
+        if schema_version in {"3", "4"}:
             legacy_fields = sorted(V3_LEGACY_FIELDS.intersection(fields))
             record(
                 f"external_v3_legacy_fields_absent:{label}",
@@ -253,7 +369,7 @@ def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
             unverifiable_action in ALLOWED_UNVERIFIABLE_ACTIONS,
             unverifiable_action,
         )
-        if schema_version != "3":
+        if schema_version == "2":
             record(
                 f"external_fallback_allowed:{label}",
                 fallback in ALLOWED_FALLBACKS,
@@ -298,7 +414,7 @@ def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
         registered_snapshot_fallback = (
             unverifiable_action == "登録スナップショットを旧版として使用"
         )
-        if schema_version != "3":
+        if schema_version == "2":
             record(
                 f"external_fallback_unverifiable_consistency:{label}",
                 (fallback == "local-snapshot") == registered_snapshot_fallback,
@@ -318,11 +434,22 @@ def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
 
         identity_fields = ["サービス", "ワークスペース", "リソースID"]
         identity = tuple(fields.get(field, "") for field in identity_fields)
-        if all(identity):
+        # v4のワークスペースは任意なので、サービスとリソースIDがあれば識別に使う。
+        if all(identity) or (schema_version == "4" and identity[0] and identity[2]):
             identity_paths.setdefault((identity_scope(task_id, descriptor_path), *identity) if identity_scope else identity, set()).add(label)
+            if duplicate_scope is not None:
+                scope_paths.setdefault(
+                    (duplicate_scope(task_id, descriptor_path), identity[0], identity[2]), set()
+                ).add(label)
 
         needs_snapshot = mode == "snapshot" or registered_snapshot_fallback
         snapshot_value = fields.get("ローカルスナップショット", "")
+        if not needs_snapshot and snapshot_value not in {"", "なし"}:
+            warn(
+                f"external_snapshot_unused:{label}",
+                "ローカルスナップショットは、取得モードがsnapshotか、検証不能時に旧版を使うときだけ使われます。"
+                "作業用の複製や原稿の場所なら、メモに書いてください。",
+            )
         if resolve_snapshot is None:
             snapshot_path, snapshot_is_relative = safe_relative_path(snapshot_value)
             snapshot_within_root = snapshot_is_relative and path_within_root(root, snapshot_path)
@@ -367,6 +494,12 @@ def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
             len(paths) == 1,
             str(sorted(paths)),
         )
+    for identity, paths in scope_paths.items():
+        if len(paths) > 1:
+            warn(
+                "external_identity_duplicate_in_scope:" + "/".join(identity),
+                f"同じ所有範囲で同じリソースを複数の記述が指しています: {sorted(paths)}",
+            )
 
 
 

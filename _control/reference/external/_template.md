@@ -1,23 +1,45 @@
 # 外部リソース: <表示名>
 
-このファイルには1件の外部リソースだけを記述します。別のリソースは別ファイルへ分けます。
+- スキーマ版: 4
+- サービス: <google-drive | confluence | sharepoint | other>
+- リソースID: <取得手段が提供する安定したID。Webページなら正確なURL>
+- ロケーター: <人が開くURL。署名URLや認証情報を含めない。なければ空欄>
+- 対象: <このIDが表す範囲。含まないものも書く>
+- 鮮度確認方法: <updated-at | revision | content-hash | refetch>
+- ローカル保存: <要承認 | 禁止 | 許可>
+- Git登録: <禁止 | 要承認 | 許可>
+- アクセス上の注意: <任意。認証情報や秘密情報は書かない>
 
-- スキーマ版: 3
-- サービス: <confluence | google-drive | sharepoint | other>
-- ワークスペース: <安定したテナント、サイト、共有領域の識別子>
-- リソースID: <取得手段が提供する安定した識別子。ない場合のローカル参照は共通手順に従う>
-- ロケーター: <任意の人向けURL。署名URLや認証情報を含めない>
-- 対象オブジェクト: <IDとlocatorが表す外側の境界。含むものと含まないものを明記>
-- 構造: <atomic | composite | fixed-collection | dynamic-collection>
-- 構成単位: <atomicは「なし」。それ以外はsection、sheet、slide、page、file、record、issueなど>
-- 構成規則: <atomicは「なし」。compositeの内部単位、fixedのmember一覧、dynamicの決定規則>
-- 変更性: <mutable | immutable>
-- 取得モード: <live | pinned | snapshot>
-- 期待するリビジョン: <pinnedでは必須。それ以外では空欄>
-- 鮮度確認方法: <revision | updated-at | content-hash | refetch | not-applicable>
-- キャッシュ再利用: <禁止 | 同一版確認時のみ | 固定スナップショットのみ>
-- 検証不能時: <停止 | 登録スナップショットを旧版として使用>
-- ローカルスナップショット: <snapshotまたは旧版利用では必須>
-- ローカル保存: <許可 | 禁止 | 要承認>
-- Git登録: <許可 | 禁止 | 要承認>
-- アクセス上の注意: <任意。認証情報や秘密情報は記載しない>
+<!--
+Webページや1件の文書をまるごと最新版で使うなら、上の項目だけでよい。
+次の二つの節は、必要なときだけコメントの外に出して使う。
+
+## 構成
+
+シート・ページ・章を分けて扱うときや、複数ファイルの集合のときだけ書く。
+
+- 構造: <composite | fixed-collection | dynamic-collection>
+- 構成単位: <sheet | slide | page | section | file | record | issue など>
+- 構成規則: <compositeは内部単位、fixed-collectionは一覧、dynamic-collectionは決め方>
+
+## 版の扱い
+
+既定と違う行だけを書く。
+
+- 取得モード: <既定はlive。版を固定するならpinned、登録した固定版だけを使うならsnapshot>
+- 期待するリビジョン: <pinnedでは必須>
+- 検証不能時: <既定は停止。旧版を使ってよいなら「登録スナップショットを旧版として使用」>
+- ローカルスナップショット: <snapshotか、旧版を使うときだけ。登録した固定版のパス>
+- 変更性: <既定はmutable。変わらないリソースならimmutable>
+- キャッシュ再利用: <通常は書かない。同一版でも再利用しないときだけ「禁止」>
+-->
+
+## メモ
+
+資料の構成や、使うときの注意。作業用の複製や原稿の場所もここに書く。なければ消す。
+
+## 確認記録
+
+版を確かめたら、一行追加する。新しいものを上にして、数件だけ残す。
+
+- <YYYY-MM-DD> <確かめた版の指標と値> を確認（<projects/<project-id>#T-XXX>）
