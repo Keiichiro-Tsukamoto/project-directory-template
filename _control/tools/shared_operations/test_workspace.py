@@ -324,6 +324,84 @@ class DistributionTests(unittest.TestCase):
         self.assertTrue(set(expected) <= names, result)
         return result
 
+    V4_WEB = ('# 外部リソース: 公開ページ\n\n- スキーマ版: 4\n- サービス: other\n'
+              '- リソースID: https://example.com/guide\n- ロケーター: https://example.com/guide\n'
+              '- 対象: ページ本文。リンク先は含まない\n- 鮮度確認方法: refetch\n'
+              '- ローカル保存: 禁止\n- Git登録: 禁止\n')
+
+    @staticmethod
+    def warning_names(result):
+        return {item['warning'].split(':', 1)[0] for item in result.get('warning_details', [])}
+
+    def test_v4_minimal_web_page_uses_defaults(self):
+        self.project()
+        body = self.V4_WEB + ('\n## メモ\n\n- 見出し構成: 3章\n\n## 確認記録\n\n'
+                              '- 2026-12-10 09:30 再取得して確認（projects/P-001#T-001）\n')
+        result = self.check_descriptor(body, passed=True)
+        self.assertFalse({'external_schema_legacy', 'external_snapshot_unused'} & self.warning_names(result))
+
+    def test_v4_rejects_unknown_or_v3_only_fields(self):
+        self.project()
+        self.check_descriptor(self.V4_WEB + '- 取得範囲: 本文\n', ['external_v4_fields_known'])
+        self.check_descriptor(self.V4_WEB.replace('- 対象:', '- 対象オブジェクト:'),
+                              ['external_v4_fields_known', 'external_required_values'])
+
+    def test_v4_keeps_v3_consistency_rules(self):
+        self.project()
+        self.check_descriptor(self.V4_WEB + '\n## 版の扱い\n\n- キャッシュ再利用: 同一版確認時のみ\n',
+                              ['external_refetch_cache_policy'])
+        self.check_descriptor(self.V4_WEB + '\n## 版の扱い\n\n- 取得モード: pinned\n',
+                              ['external_pinned_revision'])
+        self.check_descriptor(self.V4_WEB + '\n## 構成\n\n- 構造: composite\n',
+                              ['external_structure_components'])
+        self.check_descriptor(self.V4_WEB + '\n## 構成\n\n- 構造: composite\n- 構成単位: section\n'
+                              '- 構成規則: 第1章と第2章\n', passed=True)
+
+    def test_v4_snapshot_mode_derives_cache_and_needs_registered_snapshot(self):
+        self.project()
+        body = self.V4_WEB.replace('refetch', 'not-applicable').replace('ローカル保存: 禁止', 'ローカル保存: 許可')
+        body += '\n## 版の扱い\n\n- 取得モード: snapshot\n- ローカルスナップショット: reference/snapshot.txt\n'
+        self.check_descriptor(body, ['external_snapshot_exists'])
+        self.put('projects/P-001/reference/snapshot.txt', 'snapshot')
+        self.put('projects/P-001/current/report.remote.md', body)
+        self.input(['current/report.remote.md', 'reference/snapshot.txt'])
+        self.assertTrue(validate(self.root)['passed'])
+
+    def test_descriptor_warnings_for_legacy_unused_snapshot_and_duplicates(self):
+        self.project()
+        result = self.check_descriptor(self.descriptor_v2(), passed=True)
+        self.assertIn('external_schema_legacy', self.warning_names(result))
+        result = self.check_descriptor(self.descriptor(**{'ローカルスナップショット': 'wip/T-001/draft.md'}), passed=True)
+        self.assertIn('external_snapshot_unused', self.warning_names(result))
+        result = self.check_descriptor(self.descriptor(**{'ローカルスナップショット': 'なし'}), passed=True)
+        self.assertNotIn('external_snapshot_unused', self.warning_names(result))
+        tasks = self.root / 'projects/P-001/_control/tasks.md'
+        tasks.write_text(tasks.read_text() + '| T-002 | 別作業 | pending | wip/T-002.md |\n')
+        self.put('projects/P-001/wip/T-002.md', TASK)
+        self.put('projects/P-001/current/a.remote.md', self.V4_WEB)
+        self.put('projects/P-001/reference/external/b.md', self.V4_WEB)
+        self.put('projects/P-001/_control/context.md', '# Context\n\n| Task ID | File |\n|---|---|\n'
+                 '| T-001 | current/a.remote.md |\n| T-002 | reference/external/b.md |\n')
+        result = validate(self.root)
+        self.assertTrue(result['passed'], result)
+        self.assertIn('external_identity_duplicate_in_scope', self.warning_names(result))
+
+    def test_convert_v3_to_v4_keeps_meaning(self):
+        from convert_descriptor import convert
+        self.project()
+        source = self.descriptor(**{'鮮度確認方法': 'refetch', 'キャッシュ再利用': '禁止'}) + \
+            '- 確認記録: 2026-12-10 確認\n\n## 補足\n\n- 1行目は見出し\n'
+        converted, result = convert(source)
+        self.assertEqual(result['status'], 'converted', result)
+        self.assertNotIn('キャッシュ再利用', converted)
+        self.assertIn('### 補足', converted)
+        self.assertIn('## 確認記録', converted)
+        self.check_descriptor(converted, passed=True)
+        draft, result = convert(self.descriptor_v2())
+        self.assertEqual(result['status'], 'needs_review')
+        self.assertIn('【要確認', draft)
+        self.assertEqual(convert('# メモ\n')[1]['status'], 'skipped')
+
     def test_24_v2_live_and_snapshot_fallback_remain_supported(self):
         self.project()
         self.check_descriptor(self.descriptor_v2(), passed=True)
