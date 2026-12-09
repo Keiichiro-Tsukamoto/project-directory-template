@@ -112,6 +112,34 @@ class DistributionTests(unittest.TestCase):
         self.put(path, TASK + '\n- 停止理由: 入力未着\n- 再開条件: 入力受領\n')
         self.assertTrue(validate(self.root)['passed'])
 
+    def test_active_task_plan_is_warning_only(self):
+        self.project()
+        path = 'projects/P-001/wip/T-001.md'
+        result = validate(self.root)
+        self.assertTrue(result['passed'], result)
+        self.assertIn('task_plan_missing:projects/P-001/wip/T-001.md',
+                      [item['warning'] for item in result['warning_details']])
+        self.put(path, TASK + '\n### 実行計画\n\n- 分解：不要（成果物は一つ）\n')
+        result = validate(self.root)
+        self.assertTrue(result['passed'], result)
+        self.assertFalse([item for item in result['warning_details']
+                          if item['warning'].startswith('task_plan_missing:')])
+        self.put(path, TASK + '\n```md\n### 実行計画\n```\n')
+        self.assertTrue([item for item in validate(self.root)['warning_details']
+                         if item['warning'].startswith('task_plan_missing:')])
+
+    def test_plan_warning_skips_non_active_tasks(self):
+        for state in ('pending', 'blocked', 'done'):
+            with self.subTest(state=state):
+                self.project(state=state)
+                if state == 'blocked':
+                    self.put('projects/P-001/wip/T-001.md', TASK + '\n- 停止理由: 入力未着\n')
+                result = validate(self.root)
+                self.assertTrue(result['passed'], result)
+                self.assertFalse([item for item in result['warning_details']
+                                  if item['warning'].startswith('task_plan_missing:')])
+                shutil.rmtree(self.root / 'projects/P-001')
+
     def test_uninitialized_project_and_archived_task(self):
         self.project(state='done')
         self.put('projects/P-001/_control/project.md', '## Background\n## Purpose\n## Goal\n')
@@ -371,7 +399,8 @@ class DistributionTests(unittest.TestCase):
                                         for item in result['descriptor_failures']), result)
                 else:
                     warnings = {item['warning'].split(':', 1)[0]
-                                for item in result['warning_details']}
+                                for item in result['warning_details']
+                                if item['warning'].startswith('external_')}
                     expected = {'external_snapshot_storage_requires_approval',
                                 'external_snapshot_git_requires_approval'} if storage == '要承認' else set()
                     self.assertEqual(warnings, expected)
