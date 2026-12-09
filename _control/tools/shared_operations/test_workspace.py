@@ -416,7 +416,8 @@ class DistributionTests(unittest.TestCase):
         from convert_descriptor import convert
         self.project()
         source = self.descriptor(**{'鮮度確認方法': 'refetch', 'キャッシュ再利用': '禁止'}) + \
-            '- 確認記録: 2026-12-10 確認\n\n## 補足\n\n- 1行目は見出し\n'
+            '- 確認記録: 2026-12-10 確認\n\n## 補足\n\n- 取得日: 2026-12-10\n'
+        self.check_descriptor(source, passed=True)
         converted, result = convert(source)
         self.assertEqual(result['status'], 'converted', result)
         self.assertNotIn('キャッシュ再利用', converted)

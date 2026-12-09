@@ -167,7 +167,11 @@ def _field_pairs(text: str) -> list[tuple[str, str]]:
             continue
         heading = re.match(r"^ {0,3}(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$", line)
         if heading:
-            section = heading.group(2).strip() if len(heading.group(1)) == 2 else None
+            level = len(heading.group(1))
+            if level == 1:
+                section = None
+            elif level == 2:
+                section = heading.group(2).strip()
             continue
         match = FIELD_LINE.match(line)
         if not match:
