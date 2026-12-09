@@ -5,40 +5,9 @@ import re
 from pathlib import Path
 
 from dependency_model import Stopped, model_root, local_path, parse, check_pending
-from source_model import table, project_directories
+from source_model import table, project_directories, check_sections
 from external_descriptors import (descriptor_fields, is_external_descriptor,
     has_descriptor_heading, validate_descriptors)
-
-
-def check_sections(path, root, required, blocked=False):
-    """管理文書の第2レベル見出しと、停止中の記録の有無だけを見る。"""
-    sections = {}
-    section = None
-    fence = None
-    for line in path.read_text(encoding='utf-8-sig').splitlines():
-        marker = re.match(r'^ {0,3}(\x60{3,}|~{3,})(.*)$', line)
-        if fence:
-            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
-                fence = None
-            continue
-        if marker:
-            fence = marker[1]
-            continue
-        heading = re.match(r'^ {0,3}(#{1,6})(?:[ \t]+(.*)|$)', line)
-        if heading and len(heading[1]) <= 2:
-            section = None
-            if len(heading[1]) == 2:
-                section = re.sub(r'[ \t]+#+$', '', (heading[2] or '').strip())
-                sections.setdefault(section, [])
-        elif section is not None and line.strip():
-            sections[section].append(line)
-    label = path.relative_to(root).as_posix()
-    missing = [name for name in required if name not in sections]
-    if missing:
-        raise Stopped(f'{label}: 必須見出しがありません: {", ".join(missing)}')
-    if blocked and not sections['Notes']:
-        raise Stopped(f'{label}: blocked の Notes が空です。停止理由と再開条件を記録してください')
-    return sections
 
 
 PLAN_HEADING = re.compile(r'^ {0,3}#{3,6}[ \t]+実行計画[ \t]*#*[ \t]*$')

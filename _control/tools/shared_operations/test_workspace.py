@@ -12,7 +12,7 @@ DIST = BASE.parents[2]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(DIST / '_control/tools/shared_operations'))
 from validate_workspace import validate
-from source_model import protect_inputs, Stopped
+from source_model import change_source, protect_inputs, Stopped
 
 
 TASK = '# Task\n\n## Background\n\n## Purpose\n\n## Goal\n\n## Notes\n'
@@ -226,6 +226,20 @@ class DistributionTests(unittest.TestCase):
         self.project(); self.input('workspace:library/current/shared.md')
         with self.assertRaises(Stopped):
             protect_inputs(self.root, self.root / 'library/current/shared.md')
+
+    def test_decision_source_prevents_shared_delete_and_replace(self):
+        self.project(state='done')
+        source = 'workspace:library/current/shared.md'
+        target = self.root / 'library/current/shared.md'
+        before = target.read_bytes()
+        definition = self.root / 'projects/P-001/_control/project.md'
+        with definition.open('a', encoding='utf-8') as file:
+            file.write(f'\n## 決定事項\n\n- 共有資料を採用（T-001） `{source}`\n')
+        for replacement in (None, b'new'):
+            with self.subTest(replacement=replacement):
+                with self.assertRaisesRegex(Stopped, '決定事項が参照中'):
+                    change_source(self.root, source, before, replacement=replacement, approved=True)
+                self.assertEqual(target.read_bytes(), before)
 
     def test_13_incomplete_operation_stops(self):
         self.put('_control/context-update/operation.json', '{}')
