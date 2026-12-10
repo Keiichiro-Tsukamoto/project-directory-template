@@ -10,10 +10,10 @@
 
 ファイルを開ける権限があっても、作業の入力として読んでよいとは限らない。読むのは、本規則と、選んだタスクの`context.md`が認めるファイルだけ。アクセス権限は変更しない。
 
-**Driveからの起動**：次のどちらかに当てはまるときは、1節より先に[リモート保存と交代引継ぎ](reference/remote_workspace.md#起動と再開)へ進む。それ以外は、このまま1節から進める。
+**外部ストレージからの起動**：次のどちらかに当てはまるときは、1節より先に[リモート保存と交代引継ぎ](reference/remote_workspace.md#起動と再開)へ進む。それ以外は、このまま1節から進める。
 
 - `workspace:_control/reference/external/remote_workspace.md`が存在する
-- 人がDrive上の作業領域からの再開を指示した
+- 人がGoogleドライブなどの外部ストレージ上の作業領域からの再開を指示した
 
 この起動で接続を済ませていれば、規則を読み直すときも接続を繰り返さずに1節へ進む。別の環境から再開するときは、改めて接続する。この接続の間に限り、context登録の前に次を読んでよい：同ガイド、[参照リソースの共通手順](reference/external_resource_context.md)、保存先の参照記述、起動に必要な規則と管理情報。対象が決まったら、必要な参照記述をcontextに登録する。業務本文をまとめて読むことと、未登録の場所を探すことはしない。
 
@@ -187,6 +187,8 @@ contextに入力行を置けるのは、同じ管理範囲の`tasks.md`で`pendi
 
 承認済みの成果物と、再現・検証に必要な制作記録は分けて置く。文章の構成・表現・編集は、選んだ文書作成スキルに従う。
 
+`workspace:_control/reference/external/remote_workspace.md`（projectにあればそのprojectの同じ名前の記述）の運用方針で、現行成果物の正本が「外部」なら、確定するときに[現行化するときの保存](reference/remote_workspace.md#現行化するときの保存)に従って外部にも保存する。人に毎回頼まれる必要はない。
+
 成果物の確定だけを依頼されたら、タスクは完了にしない。完了を依頼されたら、[タスク完了時の確認](reference/operation_guide.md#タスク完了時の確認)に従う。
 
 実施していない試験を合格としない。途中で失敗したら、回復手順を確かめてから修復する。推測で削除・上書きしない。
@@ -201,7 +203,7 @@ contextに入力行を置けるのは、同じ管理範囲の`tasks.md`で`pendi
 |---|---|
 | 案件の現況・定常運用・入力不足・タスク切替・引継ぎ・完了・隔離・共有依頼・依存更新・project管理・共通規則／ガイド／管理プログラムの更新 | [`workspace:_control/reference/operation_guide.md`](reference/operation_guide.md) |
 | 参照記述の作成・遠隔成果物／外部資料の利用（ローカル保存本文を含む）・取得・保存・鮮度確認・更新 | [`workspace:_control/reference/external_resource_context.md`](reference/external_resource_context.md) |
-| Driveへの保存・交代引継ぎ・取得後のローカル整理 | [`workspace:_control/reference/remote_workspace.md`](reference/remote_workspace.md) |
+| 外部ストレージへの保存（現行化のときの保存を含む）・交代引継ぎ・取得後のローカル整理 | [`workspace:_control/reference/remote_workspace.md`](reference/remote_workspace.md) |
 | Git・ハッシュ・差分・成果物の一式化 | [`workspace:_control/reference/git_artifact_management.md`](reference/git_artifact_management.md) |
 | モデル選択・委譲・分業・並列化 | [`workspace:_control/reference/model_routing_and_delegation.md`](reference/model_routing_and_delegation.md) |
 
