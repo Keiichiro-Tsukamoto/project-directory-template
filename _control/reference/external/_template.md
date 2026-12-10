@@ -1,7 +1,7 @@
 # 外部リソース: <表示名>
 
 - スキーマ版: 4
-- サービス: <google-drive | confluence | sharepoint | other>
+- サービス: <google-drive | onedrive | sharepoint | confluence | other>
 - リソースID: <取得手段が提供する安定したID。Webページなら正確なURL>
 - ロケーター: <人が開くURL。署名URLや認証情報を含めない。なければ空欄>
 - 対象: <このIDが表す範囲。含まないものも書く>

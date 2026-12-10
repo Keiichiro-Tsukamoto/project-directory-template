@@ -395,6 +395,13 @@ class DistributionTests(unittest.TestCase):
         result = self.check_descriptor(body, passed=True)
         self.assertFalse({'external_schema_legacy', 'external_snapshot_unused'} & self.warning_names(result))
 
+    def test_v4_storage_policy_section_is_not_parsed_as_fields(self):
+        self.project()
+        body = self.V4_WEB.replace('サービス: other', 'サービス: onedrive') + (
+            '\n## 運用方針\n\n- 保存の方式：コネクター\n- 現行成果物の正本：外部\n'
+            '- 編集の段階：ファイルの出し入れだけ（2026-12-10、T-001）\n')
+        self.check_descriptor(body, passed=True)
+
     def test_v4_rejects_unknown_or_v3_only_fields(self):
         self.project()
         self.check_descriptor(self.V4_WEB + '- 取得範囲: 本文\n', ['external_v4_fields_known'])
