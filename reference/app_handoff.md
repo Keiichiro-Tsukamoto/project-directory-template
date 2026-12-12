@@ -7,7 +7,7 @@
 | 環境 | 導入方法 | 確認できた範囲 |
 |---|---|---|
 | ChatGPT Work（Mac） | リリースの `pdt-marketplace.zip` を展開し、その中の `pdt-marketplace` をローカル配布元として登録。`pdt-workspace` をインストールし、作業対象には配布元とは別のフォルダを選ぶ | 空フォルダでの初期化と作業開始（v2.12.0までのWork版で確認） |
-| Claude Cowork | カスタマイズのプラグイン追加から `pdt-workspace.plugin` を指定（ZIP指定なら同内容の `pdt-workspace.zip`）。独立した追加スキルは不要 | Workと同じPC・同じフォルダで下書きと進捗を更新。Driveだけの再開では読取・提案まで。別途、Drive＋Google Docs接続で既存Googleドキュメントの直接編集を確認（v2.12.0までのCowork版で確認）。新規初期化は未確認 |
+| Claude Cowork | カスタマイズのプラグイン追加から `pdt-workspace.plugin` を指定（ZIP指定なら同内容の `pdt-workspace.zip`）。独立した追加スキルは不要 | Workと同じPC・同じフォルダで下書きと進捗を更新。Driveだけの再開では読取・提案まで。別途、Drive＋Google Docs接続で既存Googleドキュメントの直接編集を確認（v2.12.0までのCowork版で確認）。統合版で、空フォルダでの新規初期化、project作成、別の会話からの再開を確認。新規初期化では、資材を一時ファイルとしてフォルダ経由でPCに渡すため、フォルダ内の削除の許可を求められることがある |
 | Claude Code | `pdt-marketplace.zip` を展開し、`/plugin marketplace add "/展開先/pdt-marketplace"` のあと `/plugin install pdt-workspace@pdt-workspace-distribution` | 未確認 |
 | Gemini Web | カスタマイズ → スキル → 作成 → 手動で作成。下の3欄を登録し、新しい会話で選択 | Driveだけで指定タスクの下書きと次の作業を読み、続きを提案。既存Markdownの直接保存は確認していない |
 
