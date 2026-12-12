@@ -41,10 +41,14 @@ jobs:
           git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}" >/dev/null \
             || { echo "Error: tag ${TAG} does not exist."; exit 1; }
           version=$(sed -n 's/^規則の版: //p' _control/rules.md)
-          if [ "v${version}" != "${TAG}" ]; then
-            echo "Error: tag ${TAG} does not match 規則の版 ${version}."
-            exit 1
-          fi
+          manifest=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' .github/distribution/build.py)
+          readme=$(sed -n 's/^これはv\(.*\)の作業領域版です。.*/\1/p' README.md)
+          for found in "${version}" "${manifest}" "${readme}"; do
+            if [ "v${found}" != "${TAG}" ]; then
+              echo "Error: tag ${TAG} does not match the versions (rules ${version}, build.py ${manifest}, README ${readme})."
+              exit 1
+            fi
+          done
 
       - name: Build the assets from the tag
         shell: bash
