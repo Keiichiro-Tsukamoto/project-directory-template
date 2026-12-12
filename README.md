@@ -16,13 +16,34 @@
 
 ## はじめかた
 
+始め方は二つあります。GitHubを使わないなら、プラグインから始めるのが手軽です。
+
+### プラグインで始める
+
+AIアプリに`pdt-workspace`というプラグインを入れると、空のフォルダーに作業領域を作るところから、AIに任せられます。どのアプリでも同じプラグインです。
+
+| アプリ | 入れ方 |
+|---|---|
+| ChatGPT Work・Codex | `codex plugin marketplace add Keiichiro-Tsukamoto/project-directory-template --ref dist` を一度実行し、アプリのプラグイン一覧から`pdt-workspace`を入れる |
+| Claude Code | `/plugin marketplace add Keiichiro-Tsukamoto/project-directory-template@dist` のあと、`/plugin install pdt-workspace@pdt-workspace-distribution` |
+| Claude Cowork | [Releases](https://github.com/Keiichiro-Tsukamoto/project-directory-template/releases)から`pdt-workspace.plugin`をダウンロードし、カスタマイズのプラグイン追加で指定する |
+
+入れたら、空のフォルダーを作業対象に選び、「`pdt-workspace`で、このフォルダーに作業領域を作ってください」と頼みます。作業領域ができたら、下の「最初のprojectを作る」に進みます。前の作業を続けるときは、同じフォルダーを選んで「`pdt-workspace`で、Project ID「対象のID」の作業を再開してください」と頼みます。
+
+新しく作るには、AIが端末コマンドを実行できるアプリが要ります。実行できないアプリでは再開だけができます。アプリごとに確かめた範囲と、Gemini Webでの使い方は、[アプリ別の導入と交代引継ぎ](reference/app_handoff.md)にあります。
+
+### GitHubのテンプレートで始める
+
 1. GitHubの「Use this template」で新しいリポジトリを作ります。初回に自動処理が動き、READMEを作業領域用に書き換え、配布元のLICENSEを`PROJECT_DIRECTORY_TEMPLATE_LICENSE`に改名します。自動処理が使えないときは、[手動初期化](reference/template_update_guide.md#新規作成時の手動初期化)に従ってください。すでに使っている作業領域では、この初期化を実行しないでください。
-2. 手元に取得したフォルダー全体を、AIの作業対象に指定します。ChatGPT WorkやClaude Coworkに導入する方法、Gemini Webで再開する方法は、[アプリ別の導入と交代引継ぎ](reference/app_handoff.md)にあります。共有のローカルフォルダーで編集する場合と、Drive経由で使う場合では、使える機能が違います。
-3. AIに次のように頼みます。最初のタスクで、projectの背景・目的・目標を一緒に整理します。
+2. 手元に取得したフォルダー全体を、AIの作業対象に指定します。共有のローカルフォルダーで編集する場合と、Drive経由で使う場合では、使える機能が違います。
+
+### 最初のprojectを作る
+
+1. AIに次のように頼みます。最初のタスクで、projectの背景・目的・目標を一緒に整理します。
 
    > 最初に`_control/rules.md`を読み、その規則に従って、新規projectの作成と初期化を進めてください。
 
-4. 次からは、projectを指定して再開します。
+2. 次からは、projectを指定して再開します。
 
    > 最初に`_control/rules.md`を読み、Project ID「対象のID」の作業を再開してください。
 
@@ -78,6 +99,8 @@ Googleドキュメントなどの純正形式は正本を直接使い、別の�
 
 > `_control/rules.md`に従い、`library/current/skills/template-update/SKILL.md`を使って既定更新元から更新案を作成してください。反映は承認まで行わないでください。
 
+プラグインを新しい版にしても、すでにある作業領域は変わりません（ChatGPT Work・Codexでは`codex plugin marketplace upgrade`、Claude Codeでは`/plugin marketplace update`でプラグインを更新できます）。作業領域を新しい版にするには、この依頼で更新案を作ります。
+
 新しい版を、使っている作業領域に上書きコピーしないでください。更新案では、README・既存のコード・固有の資料を残す対応表と、元に戻す手順を用意し、承認してから切り替えます。更新が終わったら、各projectは新しい会話で再開してください。
 
 ### 不具合や要望を報告する
@@ -108,4 +131,4 @@ Googleドキュメントなどの純正形式は正本を直接使い、別の�
 
 ChatGPT Workの単一チャットで、project作成、承認後の初期化、パスで指定したフィードバックスキルの利用、成果物の配置とタスクの完了を1回確認しています。全モデル・全アプリ、スキルの自動発見、実際のコネクター、同時更新を確認した結果ではありません。実際に消費したトークンや料金の削減も測定していません。
 
-安定版は[GitHub Releases](https://github.com/Keiichiro-Tsukamoto/project-directory-template/releases)のタグで固定します。「Use this template」はmainを使うので、同じ版を再現するときはReleaseのSource codeを使ってください。公開済みのタグは付け替えません。
+安定版は[GitHub Releases](https://github.com/Keiichiro-Tsukamoto/project-directory-template/releases)のタグで固定します。「Use this template」はmainを使うので、同じ版を再現するときはReleaseのSource codeを使ってください。プラグインの配布元にしている`dist`ブランチは、Releaseを公開するたびに自動で更新され、いつも最新の公開版を指します。公開済みのタグは付け替えません。
