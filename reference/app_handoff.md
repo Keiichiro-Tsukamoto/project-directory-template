@@ -1,14 +1,17 @@
 # アプリ別の導入と交代引継ぎ
 
-**インストールするときも、会話で呼び出すときも、選ぶ名前は `pdt-workspace` です。** WorkとCoworkでは同名のプラグインに同名のスキルが一つ入っています。候補がプラグインとスキルの二段に分かれる画面では、どちらも `pdt-workspace` を選んでください。Gemini Webではプラグインを入れず、同じ名前でスキルを登録します。
+**インストールするときも、会話で呼び出すときも、選ぶ名前は `pdt-workspace` です。** どのアプリでも、同じ一つのプラグインに同名のスキルが一つ入っています。候補がプラグインとスキルの二段に分かれる画面では、どちらも `pdt-workspace` を選んでください。Gemini Webではプラグインを入れず、同じ名前でスキルを登録します。
+
+プラグインは、空のローカルフォルダに作業領域を新しく作る（端末コマンドを実行できるアプリだけ）、同じフォルダで再開する、指定したDriveフォルダから再開する、の三つを受け持ちます。プラグインを更新しても、既存の作業領域の規則は変わりません。作業領域の更新は、[テンプレートの更新手順](template_update_guide.md)で行います。
 
 | 環境 | 導入方法 | 確認できた範囲 |
 |---|---|---|
-| ChatGPT Work（Mac） | リリースの `pdt-work-marketplace.zip` を展開し、その中の `work-marketplace` をローカル配布元として登録。`pdt-workspace` をインストールし、作業対象には配布元とは別のフォルダを選ぶ | 空フォルダでの初期化と作業開始 |
-| Claude Cowork | カスタマイズのプラグイン追加から `pdt-workspace-cowork.plugin` を指定（ZIP指定なら同内容の `.zip`）。独立した追加スキルは不要 | Workと同じPC・同じフォルダで下書きと進捗を更新。新規初期化はしない。Driveだけの再開では読取・提案まで。別途、Drive＋Google Docs接続で既存Googleドキュメントの直接編集を確認 |
+| ChatGPT Work（Mac） | リリースの `pdt-marketplace.zip` を展開し、その中の `pdt-marketplace` をローカル配布元として登録。`pdt-workspace` をインストールし、作業対象には配布元とは別のフォルダを選ぶ | 空フォルダでの初期化と作業開始（v2.12.0までのWork版で確認） |
+| Claude Cowork | カスタマイズのプラグイン追加から `pdt-workspace.plugin` を指定（ZIP指定なら同内容の `pdt-workspace.zip`）。独立した追加スキルは不要 | Workと同じPC・同じフォルダで下書きと進捗を更新。Driveだけの再開では読取・提案まで。別途、Drive＋Google Docs接続で既存Googleドキュメントの直接編集を確認（v2.12.0までのCowork版で確認）。新規初期化は未確認 |
+| Claude Code | `pdt-marketplace.zip` を展開し、`/plugin marketplace add "/展開先/pdt-marketplace"` のあと `/plugin install pdt-workspace@pdt-workspace-distribution` | 未確認 |
 | Gemini Web | カスタマイズ → スキル → 作成 → 手動で作成。下の3欄を登録し、新しい会話で選択 | Driveだけで指定タスクの下書きと次の作業を読み、続きを提案。既存Markdownの直接保存は確認していない |
 
-配布物は[GitHub Releases](https://github.com/Keiichiro-Tsukamoto/project-directory-template/releases)から利用する版を選ぶ。Workでローカル配布元の登録が必要な場合は、CLIが使える環境で `codex plugin marketplace add "/展開先/work-marketplace"` を一度実行し、アプリを再起動する。作業のたびにコマンドを実行する必要はない。
+配布物は[GitHub Releases](https://github.com/Keiichiro-Tsukamoto/project-directory-template/releases)から利用する版を選ぶ。Workでローカル配布元の登録が必要な場合は、CLIが使える環境で `codex plugin marketplace add "/展開先/pdt-marketplace"` を一度実行し、アプリを再起動する。作業のたびにコマンドを実行する必要はない。v2.12.0以前の `work-marketplace` を登録している場合は、`codex plugin marketplace remove pdt-workspace-distribution` で外してから登録し直す。
 
 ## Gemini Webの登録内容
 

@@ -154,6 +154,39 @@ class DistributionTests(unittest.TestCase):
         manifest = re.search(r'"version": "([^"]+)"', build.read_text())[1]
         self.assertEqual({rules, readme, manifest}, {rules}, (rules, readme, manifest))
 
+    def test_release_package_layout(self):
+        build = DIST / '.github/distribution/build.py'
+        if not build.is_file() or not (DIST / '.git').exists():
+            self.skipTest('配布元リポジトリでだけ確かめる')
+        import subprocess, zipfile
+        out = Path(self.tmp.name) / 'dist'
+        subprocess.run([sys.executable, '-B', str(build), 'HEAD', str(out)], check=True)
+        self.assertEqual(sorted(p.name for p in out.iterdir()),
+                         ['pdt-marketplace.zip', 'pdt-workspace.plugin', 'pdt-workspace.zip'])
+        self.assertEqual((out / 'pdt-workspace.plugin').read_bytes(), (out / 'pdt-workspace.zip').read_bytes())
+        with zipfile.ZipFile(out / 'pdt-workspace.plugin') as z:
+            names = set(z.namelist())
+            portable = json.loads(z.read('plugin.json'))
+            claude = json.loads(z.read('.claude-plugin/plugin.json'))
+        allowed = {'$schema', 'name', 'version', 'description', 'author', 'homepage',
+                   'repository', 'license', 'keywords', 'extensions'}
+        self.assertEqual(portable['$schema'], 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json')
+        self.assertLessEqual(set(portable), allowed)
+        self.assertEqual({k: v for k, v in portable.items() if k != '$schema'}, claude)
+        skill = 'skills/pdt-workspace/'
+        self.assertLessEqual({skill + 'SKILL.md', skill + 'scripts/initialize.sh',
+                              skill + 'assets/workspace.zip', skill + 'assets/workspace-readme.md'}, names)
+        with zipfile.ZipFile(out / 'pdt-marketplace.zip') as z:
+            market = set(z.namelist())
+            codex = json.loads(z.read('pdt-marketplace/.agents/plugins/marketplace.json'))
+            cc = json.loads(z.read('pdt-marketplace/.claude-plugin/marketplace.json'))
+        self.assertEqual({'pdt-marketplace/plugins/pdt-workspace/' + n for n in names}
+                         | {'pdt-marketplace/.agents/plugins/marketplace.json',
+                            'pdt-marketplace/.claude-plugin/marketplace.json'}, market)
+        self.assertEqual(codex['plugins'][0]['source']['path'], './plugins/pdt-workspace')
+        self.assertEqual(cc['plugins'][0]['source'], './plugins/pdt-workspace')
+        self.assertEqual(codex['name'], cc['name'])
+
     def test_decision_task_reference_is_warning(self):
         self.project(state='done')
         definition = 'projects/P-001/_control/project.md'
