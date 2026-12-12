@@ -6,6 +6,7 @@ One plugin package serves every client:
 The marketplace root lists the same package for Codex/ChatGPT Work and Claude Code.
 """
 import argparse
+import gzip
 import io
 import json
 import subprocess
@@ -32,11 +33,13 @@ def zipped(entries):
 def tarred(entries):
     # Cowork rejects a plugin zip that contains another zip, so the seed is a tar.gz.
     data = io.BytesIO()
-    with tarfile.open(fileobj=data, mode="w:gz", format=tarfile.PAX_FORMAT) as out:
-        for name, content in sorted(entries.items()):
-            item = tarfile.TarInfo(name)
-            item.size, item.mode, item.mtime = len(content), 0o644, 0
-            out.addfile(item, io.BytesIO(content))
+    # Fix the gzip header timestamp as well as each tar entry's timestamp.
+    with gzip.GzipFile(fileobj=data, mode="wb", mtime=0) as compressed:
+        with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as out:
+            for name, content in sorted(entries.items()):
+                item = tarfile.TarInfo(name)
+                item.size, item.mode, item.mtime = len(content), 0o644, 0
+                out.addfile(item, io.BytesIO(content))
     return data.getvalue()
 
 
@@ -59,7 +62,7 @@ def build(ref, dest):
     seed["_control/.rules-pending"] = seed.pop("_control/rules.md")
     seed["PROJECT_DIRECTORY_TEMPLATE_LICENSE"] = read("LICENSE")
 
-    manifest = {"name": PLUGIN, "version": "2.12.0",
+    manifest = {"name": PLUGIN, "version": "3.0.0",
                 "description": "プロジェクト作業領域を新しく作るか、途中の作業を再開します。",
                 "author": {"name": "Keiichiro Tsukamoto", "url": "https://github.com/Keiichiro-Tsukamoto"},
                 "homepage": "https://github.com/Keiichiro-Tsukamoto/project-directory-template",

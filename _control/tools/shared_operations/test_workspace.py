@@ -169,6 +169,9 @@ class DistributionTests(unittest.TestCase):
             portable = json.loads(z.read('plugin.json'))
             claude = json.loads(z.read('.claude-plugin/plugin.json'))
             nested = [n for n in names if z.read(n)[:4] == b'PK\x03\x04']
+            seed = z.read('skills/pdt-workspace/assets/workspace.tar.gz')
+        self.assertEqual(seed[:2], b'\x1f\x8b')
+        self.assertEqual(int.from_bytes(seed[4:8], 'little'), 0, 'gzipヘッダーの時刻を固定する')
         self.assertEqual(nested, [], 'Coworkは入れ子のzipを含むプラグインを拒否する')
         allowed = {'$schema', 'name', 'version', 'description', 'author', 'homepage',
                    'repository', 'license', 'keywords', 'extensions'}
