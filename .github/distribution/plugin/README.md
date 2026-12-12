@@ -8,6 +8,14 @@
 - 同じフォルダーで、以前の作業を再開する
 - 指定したGoogleドライブのフォルダーから、途中の作業を再開する
 
-使い方：作業対象に空のフォルダーを選び、「`pdt-workspace`で、このフォルダーに作業領域を作ってください」と頼みます。再開するときは、同じフォルダーを選び、「`pdt-workspace`で、Project ID「対象のID」の作業を再開してください」と頼みます。
+## インストール
+
+- Claude Code：`/plugin marketplace add Keiichiro-Tsukamoto/project-directory-template@dist` のあと `/plugin install pdt-workspace@pdt-workspace-distribution`
+- ChatGPT Work・Codex：`codex plugin marketplace add Keiichiro-Tsukamoto/project-directory-template --ref dist` のあと、アプリのプラグイン一覧から `pdt-workspace` を入れる
+- Claude Cowork：Releasesの `pdt-workspace.plugin` を、カスタマイズのプラグイン追加で指定する
+
+## 使い方
+
+作業対象に空のフォルダーを選び、「`pdt-workspace`で、このフォルダーに作業領域を作ってください」と頼みます。再開するときは、同じフォルダーを選び、「`pdt-workspace`で、Project ID「対象のID」の作業を再開してください」と頼みます。
 
 規則は作業領域の `_control/rules.md` が正本です。プラグインを更新しても、既存の作業領域は変わりません。アプリごとの導入方法と確認できた範囲は、配布元の `reference/app_handoff.md` を参照してください。
