@@ -6,6 +6,7 @@ One plugin package serves every client:
 The marketplace root lists the same package for Codex/ChatGPT Work and Claude Code.
 """
 import argparse
+import gzip
 import io
 import json
 import subprocess
@@ -32,11 +33,13 @@ def zipped(entries):
 def tarred(entries):
     # Cowork rejects a plugin zip that contains another zip, so the seed is a tar.gz.
     data = io.BytesIO()
-    with tarfile.open(fileobj=data, mode="w:gz", format=tarfile.PAX_FORMAT) as out:
-        for name, content in sorted(entries.items()):
-            item = tarfile.TarInfo(name)
-            item.size, item.mode, item.mtime = len(content), 0o644, 0
-            out.addfile(item, io.BytesIO(content))
+    # Fix the gzip header timestamp as well as each tar entry's timestamp.
+    with gzip.GzipFile(fileobj=data, mode="wb", mtime=0) as compressed:
+        with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as out:
+            for name, content in sorted(entries.items()):
+                item = tarfile.TarInfo(name)
+                item.size, item.mode, item.mtime = len(content), 0o644, 0
+                out.addfile(item, io.BytesIO(content))
     return data.getvalue()
 
 
