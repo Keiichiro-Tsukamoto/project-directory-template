@@ -6,7 +6,7 @@
 
 ## 一つのタスクを分担する
 
-Driveを使って別のサービスに作業を渡すときだけ、[ADEPによる外部への受渡し手順](drive_delegation.md)を読む。
+別のAIサービスに作業の一部を渡すときは、[`workspace:library/current/skills/external-request/SKILL.md`](../../library/current/skills/external-request/SKILL.md)を読んで従う。作業領域を保存・交代して相手にWIPを渡さず、依頼書と必要な入力だけを、作業領域の外の受け渡し場所に置く。相手は外部の担当で、下の「子」の役割は負わない。相手の成果物は、親が検収してからWIPに取り込む。
 
 分解、依存関係、承認の区切り、完了の通知、進捗の確認は、[`workspace:library/current/skills/task-decomposition/SKILL.md`](../../library/current/skills/task-decomposition/SKILL.md)を読んで従う。同スキルの「タスク・サブタスク」は分解した作業単位のことで、すべてを`tasks.md`に登録するという意味ではない。Task IDに分けるかどうかは、運用ガイドの[Task IDに分ける基準](operation_guide.md#task-idに分ける基準)に従う。分担と進捗は、一つの`active`タスクの親が、そのWIPの中に記録する。管理タスクでもprojectでも、`active`は最大一件のまま。
 
