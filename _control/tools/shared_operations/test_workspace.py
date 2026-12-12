@@ -168,6 +168,8 @@ class DistributionTests(unittest.TestCase):
             names = set(z.namelist())
             portable = json.loads(z.read('plugin.json'))
             claude = json.loads(z.read('.claude-plugin/plugin.json'))
+            nested = [n for n in names if z.read(n)[:4] == b'PK\x03\x04']
+        self.assertEqual(nested, [], 'Coworkは入れ子のzipを含むプラグインを拒否する')
         allowed = {'$schema', 'name', 'version', 'description', 'author', 'homepage',
                    'repository', 'license', 'keywords', 'extensions'}
         self.assertEqual(portable['$schema'], 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json')
@@ -175,7 +177,7 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual({k: v for k, v in portable.items() if k != '$schema'}, claude)
         skill = 'skills/pdt-workspace/'
         self.assertLessEqual({skill + 'SKILL.md', skill + 'scripts/initialize.sh',
-                              skill + 'assets/workspace.zip', skill + 'assets/workspace-readme.md'}, names)
+                              skill + 'assets/workspace.tar.gz', skill + 'assets/workspace-readme.md'}, names)
         with zipfile.ZipFile(out / 'pdt-marketplace.zip') as z:
             market = set(z.namelist())
             codex = json.loads(z.read('pdt-marketplace/.agents/plugins/marketplace.json'))

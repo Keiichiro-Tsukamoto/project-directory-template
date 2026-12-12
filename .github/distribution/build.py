@@ -9,6 +9,7 @@ import argparse
 import io
 import json
 import subprocess
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -25,6 +26,17 @@ def zipped(entries):
             item = zipfile.ZipInfo(name)
             item.external_attr = 0o100644 << 16
             out.writestr(item, content, compress_type=zipfile.ZIP_DEFLATED)
+    return data.getvalue()
+
+
+def tarred(entries):
+    # Cowork rejects a plugin zip that contains another zip, so the seed is a tar.gz.
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz", format=tarfile.PAX_FORMAT) as out:
+        for name, content in sorted(entries.items()):
+            item = tarfile.TarInfo(name)
+            item.size, item.mode, item.mtime = len(content), 0o644, 0
+            out.addfile(item, io.BytesIO(content))
     return data.getvalue()
 
 
@@ -56,7 +68,7 @@ def build(ref, dest):
         "LICENSE": read("LICENSE"),
         "plugin.json": encoded({"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", **manifest}),
         ".claude-plugin/plugin.json": encoded(manifest),
-        skill + "assets/workspace.zip": zipped(seed),
+        skill + "assets/workspace.tar.gz": tarred(seed),
         skill + "assets/workspace-readme.md": read(".github/project-readme.md"),
     })
 
