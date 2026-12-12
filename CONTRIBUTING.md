@@ -45,7 +45,9 @@ Semantic Versioningを使い、タグは`vMAJOR.MINOR.PATCH`とします。公�
 
 ## プラグイン配布物を生成する
 
-配布元リポジトリで `python3 .github/distribution/build.py <公開するコミットまたはタグ> <新しい出力ディレクトリ>` を実行し、生成された3ファイルを同じ版のGitHub Releaseに添付します。作業中の未コミットファイルは含まれません。利用者の作業領域では生成しません。
+GitHub Releaseを公開すると、`.github/workflows/publish-release-assets.yml`が、そのタグから配布物を作ってReleaseに添付し、`dist`ブランチの配布元を同じ版に更新します。タグと`rules.md`の`規則の版`が一致しないときは止まります。やり直すときは、同じワークフローを公開済みのタグを指定して手動で実行します。`dist`ブランチは生成物なので、直接編集しません。
+
+公開前に中身を確かめるときは、配布元リポジトリで `python3 .github/distribution/build.py <コミットまたはタグ> <新しい出力ディレクトリ>` を実行します。作業中の未コミットファイルは含まれません。利用者の作業領域では生成しません。
 
 プラグインは一つのパッケージで、どのアプリにも同じものを配ります。スキルの正本は`.github/distribution/plugin/`に一つだけ置きます。生成物は次の3ファイルです。
 
