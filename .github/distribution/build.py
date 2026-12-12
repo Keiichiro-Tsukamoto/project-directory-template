@@ -60,10 +60,13 @@ def build(ref, dest):
     seed["PROJECT_DIRECTORY_TEMPLATE_LICENSE"] = read("LICENSE")
 
     manifest = {"name": PLUGIN, "version": "2.12.0",
-                "description": "プロジェクト作業領域を新しく作るか、途中の作業を再開します。"}
+                "description": "プロジェクト作業領域を新しく作るか、途中の作業を再開します。",
+                "author": {"name": "Keiichiro Tsukamoto", "url": "https://github.com/Keiichiro-Tsukamoto"},
+                "homepage": "https://github.com/Keiichiro-Tsukamoto/project-directory-template",
+                "license": "MIT"}
     source = ".github/distribution/plugin/"
     skill = "skills/" + PLUGIN + "/"
-    plugin = {n: read(source + n) for n in (skill + "SKILL.md", skill + "scripts/initialize.sh")}
+    plugin = {n: read(source + n) for n in ("README.md", skill + "SKILL.md", skill + "scripts/initialize.sh")}
     plugin.update({
         "LICENSE": read("LICENSE"),
         "plugin.json": encoded({"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", **manifest}),
