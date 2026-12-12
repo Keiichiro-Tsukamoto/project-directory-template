@@ -1,0 +1,11 @@
+{
+  "name": "pdt-workspace",
+  "version": "3.0.0",
+  "description": "プロジェクト作業領域を新しく作るか、途中の作業を再開します。",
+  "author": {
+    "name": "Keiichiro Tsukamoto",
+    "url": "https://github.com/Keiichiro-Tsukamoto"
+  },
+  "homepage": "https://github.com/Keiichiro-Tsukamoto/project-directory-template",
+  "license": "MIT"
+}
