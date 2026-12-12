@@ -70,6 +70,7 @@ jobs:
           sed "s/{{PROJECT_NAME}}/${project_name}/g" "$readme_template" > README.md
           mv "$source_license" "$template_license"
           rm "$readme_template" "$workflow_file" "$source_contributing" "$source_security"
+          rm -f .github/workflows/publish-release-assets.yml
 
           git config user.name "github-actions[bot]"
           git rm -r --ignore-unmatch -- .github/distribution
@@ -78,6 +79,7 @@ jobs:
             README.md \
             "$readme_template" \
             "$workflow_file" \
+            .github/workflows/publish-release-assets.yml \
             "$source_license" \
             "$template_license" \
             "$source_contributing" \

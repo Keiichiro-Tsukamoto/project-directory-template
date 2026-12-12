@@ -12,6 +12,6 @@
 
 配布用の生成資材 `.github/distribution/` がある場合も、下記と同じ条件で新規コピーから除きます。
 
-これは未利用の新規コピーだけに適用します。GitHubの自動初期化が未実施なら、READMEが未編集であることを確認し、`.github/project-readme.md`の`{{PROJECT_NAME}}`を作業領域名へ置き換えてREADMEとします。`LICENSE`を`PROJECT_DIRECTORY_TEMPLATE_LICENSE`へ改名し、配布元専用の`.github/project-readme.md`、`.github/workflows/initialize-project-readme.yml`、`CONTRIBUTING.md`、`SECURITY.md`を削除します。削除できない環境では規則に従って隔離します。Gitへの記録には別途承認が必要です。
+これは未利用の新規コピーだけに適用します。GitHubの自動初期化が未実施なら、READMEが未編集であることを確認し、`.github/project-readme.md`の`{{PROJECT_NAME}}`を作業領域名へ置き換えてREADMEとします。`LICENSE`を`PROJECT_DIRECTORY_TEMPLATE_LICENSE`へ改名し、配布元専用の`.github/project-readme.md`、`.github/workflows/initialize-project-readme.yml`、`.github/workflows/publish-release-assets.yml`、`CONTRIBUTING.md`、`SECURITY.md`を削除します。削除できない環境では規則に従って隔離します。Gitへの記録には別途承認が必要です。
 
 READMEを編集済み、既存の同名ライセンスがある、導入済みのタスク・成果物がある場合はこの初期化を実行せず、個別統合を依頼してください。

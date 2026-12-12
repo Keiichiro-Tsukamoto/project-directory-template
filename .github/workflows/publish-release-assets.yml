@@ -1,0 +1,96 @@
+name: Publish release assets
+
+# Releaseを公開したときに、そのタグから配布物を作ってReleaseに添付し、
+# distブランチの配布元（Codex・ChatGPT Work・Claude Code用）を同じ版に更新する。
+# Releaseの公開そのものは人が行う。
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 公開済みのタグ（例：v3.0.0）
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-release-assets
+
+jobs:
+  publish:
+    if: github.repository == 'Keiichiro-Tsukamoto/project-directory-template'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          fetch-depth: 0
+
+      - name: Check the tag and the version
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}" >/dev/null \
+            || { echo "Error: tag ${TAG} does not exist."; exit 1; }
+          version=$(sed -n 's/^規則の版: //p' _control/rules.md)
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "Error: tag ${TAG} does not match 規則の版 ${version}."
+            exit 1
+          fi
+
+      - name: Build the assets from the tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B .github/distribution/build.py "${TAG}" "${RUNNER_TEMP}/assets"
+          ls -l "${RUNNER_TEMP}/assets"
+
+      - name: Attach the assets to the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "${TAG}" "${RUNNER_TEMP}"/assets/* --clobber
+
+      - name: Publish the marketplace to the dist branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          tree="${RUNNER_TEMP}/dist"
+          if git show-ref --quiet --verify refs/remotes/origin/dist; then
+            git worktree add --quiet -B dist "${tree}" origin/dist
+          else
+            git worktree add --quiet --detach "${tree}"
+            git -C "${tree}" switch --quiet --orphan dist
+          fi
+          cd "${tree}"
+          git rm -r --quiet --ignore-unmatch -- .
+          git clean -fdxq
+          unzip -q "${RUNNER_TEMP}/assets/pdt-marketplace.zip" -d "${RUNNER_TEMP}/market"
+          cp -R "${RUNNER_TEMP}/market/pdt-marketplace/." .
+          cat > README.md <<EOF
+          # pdt-workspace の配布元（${TAG}）
+
+          このブランチは、[project-directory-template](https://github.com/${GITHUB_REPOSITORY}) の Release から自動で作られます。直接編集しないでください。
+
+          - ChatGPT Work・Codex：\`codex plugin marketplace add ${GITHUB_REPOSITORY} --ref dist\`
+          - Claude Code：\`/plugin marketplace add ${GITHUB_REPOSITORY}@dist\`
+
+          どちらも、そのあと \`pdt-workspace\` をインストールします。
+          EOF
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Skip: dist already matches ${TAG}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "${TAG}の配布元"
+          git push --quiet origin dist

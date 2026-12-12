@@ -69,6 +69,7 @@ def build(ref, dest):
                      "category": "Productivity"}]})
     market[MARKETPLACE_DIR + ".claude-plugin/marketplace.json"] = encoded({
         "name": MARKETPLACE, "owner": {"name": "Keiichiro Tsukamoto"},
+        "description": "project-directory-templateの作業領域を開くプラグインの配布元",
         "plugins": [{"name": PLUGIN, "source": path, "description": manifest["description"]}]})
 
     package = zipped(plugin)
