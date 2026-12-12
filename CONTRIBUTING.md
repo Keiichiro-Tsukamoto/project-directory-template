@@ -51,5 +51,5 @@ GitHub Releaseを公開すると、`.github/workflows/publish-release-assets.yml
 
 プラグインは一つのパッケージで、どのアプリにも同じものを配ります。スキルの正本は`.github/distribution/plugin/`に一つだけ置きます。生成物は次の3ファイルです。
 
-- `pdt-workspace.plugin`と`pdt-workspace.zip`：プラグイン本体（同じ内容）。ルートにAgent Plugins 1.0.0の`plugin.json`、`.claude-plugin/plugin.json`、`skills/pdt-workspace/`を持つ
+- `pdt-workspace.plugin`と`pdt-workspace.zip`：プラグイン本体（同じ内容）。Coworkは入れ子のzipを拒否するので、作業領域のひな形は`assets/workspace.tar.gz`として持つ。ルートにAgent Plugins 1.0.0の`plugin.json`、`.claude-plugin/plugin.json`、`skills/pdt-workspace/`を持つ
 - `pdt-marketplace.zip`：Codex・ChatGPT Work用の`.agents/plugins/marketplace.json`と、Claude Code用の`.claude-plugin/marketplace.json`を持つ配布元。プラグインは`plugins/pdt-workspace/`に入る

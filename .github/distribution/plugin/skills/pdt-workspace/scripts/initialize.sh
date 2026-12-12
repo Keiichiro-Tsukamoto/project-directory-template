@@ -12,14 +12,14 @@ for item in "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
   if [ -e "$item" ] || [ -L "$item" ]; then stop '空ではないため何も変更しません。'; fi
 done
 assets=$(CDPATH= cd -P -- "$(dirname -- "$0")/../assets" && pwd -P)
-command -v unzip >/dev/null || stop 'この環境では新規展開できません（unzipが必要です）。'
-unset UNZIP UNZIPOPT
-unzip -tqq "$assets/workspace.zip" || stop '配布資材が読めません。'
+seed="$assets/workspace.tar.gz"
+command -v tar >/dev/null || stop 'この環境では新規展開できません（tarが必要です）。'
+tar -tzf "$seed" >/dev/null || stop '配布資材が読めません。'
 [ "$(head -n 1 "$assets/workspace-readme.md")" = '# {{PROJECT_NAME}}' ] || stop 'READMEのひな型が一致しません。'
 # Claim before writing. Leave an interrupted, nonempty folder closed to retries.
 mkdir "$dest/_control"
 (set -C; PDT_LABEL=${dest##*/} awk 'NR==1 {printf "# %s\n",ENVIRON["PDT_LABEL"]; next} {print}' "$assets/workspace-readme.md" > "$dest/README.md")
-unzip -nqq "$assets/workspace.zip" -d "$dest"
+tar -x -k -z -f "$seed" -C "$dest"
 # Publish the actual entry point last; never expose a half-written rules.md.
 [ -s "$dest/_control/.rules-pending" ] && [ -f "$dest/_control/tasks.md" ] && [ -f "$dest/_control/context.md" ] || stop '初期化途中です。別の空フォルダを選んでください。'
 mv -n "$dest/_control/.rules-pending" "$dest/_control/rules.md"
