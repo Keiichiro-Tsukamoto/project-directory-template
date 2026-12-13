@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 公開済みのタグ（例：v3.0.0）
+        description: 公開済みのタグ（例：v4.0.0）
         required: true
 
 permissions:
