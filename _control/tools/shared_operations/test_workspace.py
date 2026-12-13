@@ -49,18 +49,10 @@ class DistributionTests(unittest.TestCase):
 
     @staticmethod
     def descriptor(**overrides):
-        values = {'スキーマ版': '3', 'サービス': 'test-service',
-                  'ワークスペース': 'test-workspace', 'リソースID': 'report-1',
-                  'ロケーター': '', '対象オブジェクト': '指定document全体',
-                  '構造': 'atomic', '構成単位': 'なし', '構成規則': 'なし',
-                  '変更性': 'mutable', '取得モード': 'live',
-                  '期待するリビジョン': '', '鮮度確認方法': 'revision',
-                  'キャッシュ再利用': '同一版確認時のみ', '検証不能時': '停止',
-                  'ローカルスナップショット': '', 'ローカル保存': '許可',
-                  'Git登録': '禁止', 'アクセス上の注意': ''}
+        values = {'スキーマ版': '5', '場所': 'https://example.com/report', '正本': 'この場所'}
         values.update(overrides)
         return '# 外部リソース: Test\n\n' + ''.join(
-            f'- {key}: {value}\n' for key, value in values.items())
+            f'- {key}: {value}\n' for key, value in values.items() if value is not None)
 
     def test_33_external_local_folder_uses_descriptor_not_context_path(self):
         self.project()
@@ -69,11 +61,7 @@ class DistributionTests(unittest.TestCase):
         (external / 'sample.txt').write_text('架空の参照資料', encoding='utf-8')
         uri = external.as_uri() + '/'
         self.put('projects/P-001/reference/external/materials.md', self.descriptor(**{
-            'サービス': 'other', 'ワークスペース': 'fixture-pc', 'リソースID': uri,
-            'ロケーター': uri, '対象オブジェクト': 'sample.txtのみ',
-            '構造': 'dynamic-collection', '構成単位': 'file',
-            '構成規則': '直下のsample.txtのみ。その他を含めない',
-            '鮮度確認方法': 'refetch', 'キャッシュ再利用': '禁止'}))
+            '場所': uri, '対象': '直下のsample.txtのみ。その他を含めない'}))
         self.input('reference/external/materials.md')
         self.assertTrue(validate(self.root)['passed'])
         # 形式検査は外の資料を取得しない。contextに外の実体は直接登録しない。
@@ -351,41 +339,10 @@ class DistributionTests(unittest.TestCase):
         self.put('projects/P-001/current/report.remote.md', self.descriptor())
         self.input('current/report.remote.md')
         self.assertTrue(validate(self.root)['passed'])
-        self.put('projects/P-001/current/report.remote.md', self.descriptor(**{'取得モード': 'invalid'}))
+        self.put('projects/P-001/current/report.remote.md', self.descriptor(**{'正本': ''}))
         self.assertFalse(validate(self.root)['passed'])
         self.put('projects/P-001/reference/external/broken.md', '# Broken heading\n')
         self.input('reference/external/broken.md')
-        self.assertFalse(validate(self.root)['passed'])
-
-    def test_21_snapshot_uses_descriptor_owner_not_consumer(self):
-        self.project(); self.project('P-002')
-        for owner in ('projects/P-002', 'library', 'profiles/test-user', '_control'):
-            with self.subTest(owner=owner):
-                self.put(owner + '/reference/snapshot.txt', 'snapshot')
-                self.put(owner + '/current/report.remote.md', self.descriptor(**{
-                    '取得モード': 'snapshot', '鮮度確認方法': 'not-applicable',
-                    'キャッシュ再利用': '固定スナップショットのみ',
-                    'ローカルスナップショット': 'reference/snapshot.txt'}))
-                descriptor = 'workspace:' + owner + '/current/report.remote.md'
-                self.input([descriptor, 'workspace:' + owner + '/reference/snapshot.txt'])
-                self.assertTrue(validate(self.root)['passed'])
-                self.put('projects/P-001/reference/snapshot.txt', 'consumer-local copy')
-                self.input([descriptor, 'reference/snapshot.txt'])
-                self.assertFalse(validate(self.root)['passed'])
-        self.put('projects/P-001/current/report.remote.md', self.descriptor(**{
-            '取得モード': 'snapshot', '鮮度確認方法': 'not-applicable',
-            'キャッシュ再利用': '固定スナップショットのみ',
-            'ローカルスナップショット': 'workspace:library/reference/snapshot.txt'}))
-        self.input(['current/report.remote.md', 'workspace:library/reference/snapshot.txt'])
-        self.assertTrue(validate(self.root)['passed'])
-
-    def test_22_identity_is_scoped_to_consuming_task(self):
-        self.project(); self.project('P-002')
-        for project in ('P-001', 'P-002'):
-            self.put(f'projects/{project}/current/report.remote.md', self.descriptor())
-            self.input('current/report.remote.md', name=project)
-        self.assertTrue(validate(self.root)['passed'])
-        self.input(['current/report.remote.md', 'workspace:projects/P-002/current/report.remote.md'])
         self.assertFalse(validate(self.root)['passed'])
 
     def test_23_nonresources_and_unregistered_descriptors_are_excluded(self):
@@ -399,14 +356,6 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
 
 
-    @staticmethod
-    def descriptor_v2(**overrides):
-        # 外部参照のスキーマ版2は、製品の旧v1構造とは別に維持する。
-        body = DistributionTests.descriptor(**{'スキーマ版': '2', **overrides})
-        body = '\n'.join(line for line in body.splitlines()
-                         if not line.startswith(('- 対象オブジェクト:', '- 構造:', '- 構成単位:', '- 構成規則:')))
-        return body + '\n- リソース種別: document\n- 取得範囲: 本文全体\n- 代替手段: none\n'
-
     def check_descriptor(self, body, expected=(), passed=False):
         self.put('projects/P-001/current/report.remote.md', body)
         self.input('current/report.remote.md')
@@ -417,172 +366,9 @@ class DistributionTests(unittest.TestCase):
         self.assertTrue(set(expected) <= names, result)
         return result
 
-    V4_WEB = ('# 外部リソース: 公開ページ\n\n- スキーマ版: 4\n- サービス: other\n'
-              '- リソースID: https://example.com/guide\n- ロケーター: https://example.com/guide\n'
-              '- 対象: ページ本文。リンク先は含まない\n- 鮮度確認方法: refetch\n'
-              '- ローカル保存: 禁止\n- Git登録: 禁止\n')
-
     @staticmethod
     def warning_names(result):
         return {item['warning'].split(':', 1)[0] for item in result.get('warning_details', [])}
-
-    def test_v4_minimal_web_page_uses_defaults(self):
-        self.project()
-        body = self.V4_WEB + ('\n## メモ\n\n- 見出し構成: 3章\n\n## 確認記録\n\n'
-                              '- 2026-12-10 09:30 再取得して確認（projects/P-001#T-001）\n')
-        result = self.check_descriptor(body, passed=True)
-        self.assertFalse({'external_schema_legacy', 'external_snapshot_unused'} & self.warning_names(result))
-
-    def test_v4_storage_policy_section_is_not_parsed_as_fields(self):
-        self.project()
-        body = self.V4_WEB.replace('サービス: other', 'サービス: onedrive') + (
-            '\n## 運用方針\n\n- 保存の方式：コネクター\n- 現行成果物の正本：外部\n'
-            '- 編集の段階：ファイルの出し入れだけ（2026-12-10、T-001）\n')
-        self.check_descriptor(body, passed=True)
-
-    def test_v4_rejects_unknown_or_v3_only_fields(self):
-        self.project()
-        self.check_descriptor(self.V4_WEB + '- 取得範囲: 本文\n', ['external_v4_fields_known'])
-        self.check_descriptor(self.V4_WEB.replace('- 対象:', '- 対象オブジェクト:'),
-                              ['external_v4_fields_known', 'external_required_values'])
-
-    def test_v4_keeps_v3_consistency_rules(self):
-        self.project()
-        self.check_descriptor(self.V4_WEB + '\n## 版の扱い\n\n- キャッシュ再利用: 同一版確認時のみ\n',
-                              ['external_refetch_cache_policy'])
-        self.check_descriptor(self.V4_WEB + '\n## 版の扱い\n\n- 取得モード: pinned\n',
-                              ['external_pinned_revision'])
-        self.check_descriptor(self.V4_WEB + '\n## 構成\n\n- 構造: composite\n',
-                              ['external_structure_components'])
-        self.check_descriptor(self.V4_WEB + '\n## 構成\n\n- 構造: composite\n- 構成単位: section\n'
-                              '- 構成規則: 第1章と第2章\n', passed=True)
-
-    def test_v4_snapshot_mode_derives_cache_and_needs_registered_snapshot(self):
-        self.project()
-        body = self.V4_WEB.replace('refetch', 'not-applicable').replace('ローカル保存: 禁止', 'ローカル保存: 許可')
-        body += '\n## 版の扱い\n\n- 取得モード: snapshot\n- ローカルスナップショット: reference/snapshot.txt\n'
-        self.check_descriptor(body, ['external_snapshot_exists'])
-        self.put('projects/P-001/reference/snapshot.txt', 'snapshot')
-        self.put('projects/P-001/current/report.remote.md', body)
-        self.input(['current/report.remote.md', 'reference/snapshot.txt'])
-        self.assertTrue(validate(self.root)['passed'])
-
-    def test_descriptor_warnings_for_legacy_unused_snapshot_and_duplicates(self):
-        self.project()
-        result = self.check_descriptor(self.descriptor_v2(), passed=True)
-        self.assertIn('external_schema_legacy', self.warning_names(result))
-        result = self.check_descriptor(self.descriptor(**{'ローカルスナップショット': 'wip/T-001/draft.md'}), passed=True)
-        self.assertIn('external_snapshot_unused', self.warning_names(result))
-        result = self.check_descriptor(self.descriptor(**{'ローカルスナップショット': 'なし'}), passed=True)
-        self.assertNotIn('external_snapshot_unused', self.warning_names(result))
-        tasks = self.root / 'projects/P-001/_control/tasks.md'
-        tasks.write_text(tasks.read_text() + '| T-002 | 別作業 | pending | wip/T-002.md |\n')
-        self.put('projects/P-001/wip/T-002.md', TASK)
-        self.put('projects/P-001/current/a.remote.md', self.V4_WEB)
-        self.put('projects/P-001/reference/external/b.md', self.V4_WEB)
-        self.put('projects/P-001/_control/context.md', '# Context\n\n| Task ID | File |\n|---|---|\n'
-                 '| T-001 | current/a.remote.md |\n| T-002 | reference/external/b.md |\n')
-        result = validate(self.root)
-        self.assertTrue(result['passed'], result)
-        self.assertIn('external_identity_duplicate_in_scope', self.warning_names(result))
-
-    def test_convert_v3_to_v4_keeps_meaning(self):
-        from convert_descriptor import convert
-        self.project()
-        source = self.descriptor(**{'鮮度確認方法': 'refetch', 'キャッシュ再利用': '禁止'}) + \
-            '- 確認記録: 2026-12-10 確認\n\n## 補足\n\n- 取得日: 2026-12-10\n'
-        self.check_descriptor(source, passed=True)
-        converted, result = convert(source)
-        self.assertEqual(result['status'], 'converted', result)
-        self.assertNotIn('キャッシュ再利用', converted)
-        self.assertIn('### 補足', converted)
-        self.assertIn('## 確認記録', converted)
-        self.check_descriptor(converted, passed=True)
-        draft, result = convert(self.descriptor_v2())
-        self.assertEqual(result['status'], 'needs_review')
-        self.assertIn('【要確認', draft)
-        self.assertEqual(convert('# メモ\n')[1]['status'], 'skipped')
-
-    def test_24_v2_live_and_snapshot_fallback_remain_supported(self):
-        self.project()
-        self.check_descriptor(self.descriptor_v2(), passed=True)
-        self.put('projects/P-001/reference/snapshot.txt', 'snapshot')
-        body = self.descriptor_v2(**{
-            '検証不能時': '登録スナップショットを旧版として使用',
-            'ローカルスナップショット': 'reference/snapshot.txt'})
-        self.check_descriptor(body, ['external_fallback_unverifiable_consistency'])
-        body = body.replace('- 代替手段: none', '- 代替手段: local-snapshot')
-        self.put('projects/P-001/current/report.remote.md', body)
-        self.input(['current/report.remote.md', 'reference/snapshot.txt'])
-        self.assertTrue(validate(self.root)['passed'])
-
-    def test_25_v3_structure_contract(self):
-        self.project()
-        for structure in ('atomic', 'composite', 'fixed-collection', 'dynamic-collection'):
-            with self.subTest(structure=structure):
-                fields = {} if structure == 'atomic' else {
-                    '構成単位': 'item', '構成規則': '明示した集合のitem'}
-                self.check_descriptor(self.descriptor(**{'構造': structure, **fields}), passed=True)
-        self.check_descriptor(self.descriptor(**{'構成単位': 'page'}),
-                              ['external_structure_components'])
-        self.check_descriptor(self.descriptor() + '- 取得範囲: 本文全体\n',
-                              ['external_v3_legacy_fields_absent'])
-
-    def test_26_schema_metadata_and_single_resource_contract(self):
-        self.project()
-        cases = (
-            (self.descriptor_v2().replace('- スキーマ版: 2\n', ''),
-             ['external_schema_version', 'external_fields_present']),
-            (self.descriptor().replace('- ワークスペース: test-workspace\n', ''),
-             ['external_fields_present']),
-            (self.descriptor() + self.descriptor(),
-             ['external_single_resource_heading', 'external_fields_unique']),
-        )
-        for body, expected in cases:
-            with self.subTest(expected=expected):
-                self.check_descriptor(body, expected)
-
-    def test_27_pinned_and_cache_policies(self):
-        self.project()
-        for fields, expected in (
-            ({'取得モード': 'pinned'}, 'external_pinned_revision'),
-            ({'鮮度確認方法': 'refetch'}, 'external_refetch_cache_policy'),
-            ({'取得モード': 'snapshot'}, 'external_snapshot_freshness'),
-            ({'キャッシュ再利用': '固定スナップショットのみ'}, 'external_snapshot_cache_policy'),
-        ):
-            with self.subTest(expected=expected):
-                self.check_descriptor(self.descriptor(**fields), [expected])
-        self.check_descriptor(self.descriptor(**{
-            '鮮度確認方法': 'refetch', 'キャッシュ再利用': '禁止'}), passed=True)
-        self.check_descriptor(self.descriptor(**{
-            '取得モード': 'pinned', '期待するリビジョン': 'revision-1'}), passed=True)
-
-    def test_28_snapshot_storage_mapping_and_approval_warnings(self):
-        self.project()
-        fields = {'取得モード': 'snapshot', '鮮度確認方法': 'not-applicable',
-                  'キャッシュ再利用': '固定スナップショットのみ',
-                  'ローカルスナップショット': 'reference/snapshot.txt'}
-        self.check_descriptor(self.descriptor(**fields),
-                              ['external_snapshot_exists', 'external_snapshot_mapped'])
-        self.put('projects/P-001/reference/snapshot.txt', 'snapshot')
-        for storage, git, passed in (('禁止', '禁止', False), ('許可', '禁止', True),
-                                     ('要承認', '要承認', True)):
-            with self.subTest(storage=storage, git=git):
-                self.put('projects/P-001/current/report.remote.md',
-                         self.descriptor(**{**fields, 'ローカル保存': storage, 'Git登録': git}))
-                self.input(['current/report.remote.md', 'reference/snapshot.txt'])
-                result = validate(self.root)
-                self.assertEqual(result['passed'], passed, result)
-                if not passed:
-                    self.assertTrue(any(item['check'].startswith('external_snapshot_storage_not_forbidden:')
-                                        for item in result['descriptor_failures']), result)
-                else:
-                    warnings = {item['warning'].split(':', 1)[0]
-                                for item in result['warning_details']
-                                if item['warning'].startswith('external_')}
-                    expected = {'external_snapshot_storage_requires_approval',
-                                'external_snapshot_git_requires_approval'} if storage == '要承認' else set()
-                    self.assertEqual(warnings, expected)
 
     def test_30_same_scope_context_requires_relative_path(self):
         self.project()
@@ -637,18 +423,86 @@ class DistributionTests(unittest.TestCase):
                 self.assertFalse(result['passed'], result)
                 self.assertEqual(result['reason'], reason)
 
-    def test_29_cross_schema_identity_and_obvious_secrets(self):
+    V5_WEB = ('# 外部リソース: 公開ページ\n\n- スキーマ版: 5\n'
+              '- 場所: https://example.com/guide\n- 正本: この場所\n'
+              '- 対象: ページ本文。リンク先は含まない\n')
+
+    def test_v5_minimal_web_page(self):
         self.project()
-        self.put('projects/P-001/current/v2.remote.md', self.descriptor_v2())
-        self.put('projects/P-001/current/v3.remote.md', self.descriptor())
-        self.input(['current/v2.remote.md', 'current/v3.remote.md'])
+        self.check_descriptor(self.V5_WEB + '\n## メモ\n\n- 見出し構成: 3章\n', passed=True)
+        self.check_descriptor(self.descriptor(), passed=True)
+
+    def test_v5_sections_are_not_parsed_as_fields(self):
+        self.project()
+        body = self.V5_WEB + ('\n## 運用方針\n\n- 保存の方式：コネクター\n- 現行成果物の正本：外部\n'
+                              '- 編集の段階：ファイルの出し入れだけ（2026-12-10、T-001）\n')
+        self.check_descriptor(body, passed=True)
+
+    def test_v5_rejects_old_fields_and_missing_values(self):
+        self.project()
+        self.check_descriptor(self.V5_WEB + '- サービス: other\n', ['external_known_fields'])
+        self.check_descriptor(self.descriptor(**{'場所': ''}), ['external_required_fields'])
+        self.check_descriptor(self.descriptor(**{'正本': None}), ['external_required_fields'])
+        self.check_descriptor(self.V5_WEB + '- 場所: https://example.com/other\n',
+                              ['external_no_duplicate_fields'])
+        self.check_descriptor(self.V5_WEB + '\n# 外部リソース: もう一つ\n', ['external_heading'])
+
+    def test_legacy_schema_fails_with_conversion_hint(self):
+        self.project()
+        legacy = self.V5_WEB.replace('スキーマ版: 5', 'スキーマ版: 4')
+        result = self.check_descriptor(legacy, ['external_schema_version'])
+        detail = ' '.join(item['detail'] for item in result['descriptor_failures'])
+        self.assertIn('convert_descriptor.py', detail)
+
+    def test_duplicate_location_in_scope_is_warning(self):
+        self.project(); self.project('P-002')
+        for name in ('a', 'b'):
+            self.put(f'projects/P-001/reference/external/{name}.md', self.descriptor())
+        self.input(['reference/external/a.md', 'reference/external/b.md'])
         result = validate(self.root)
-        self.assertTrue(any(item['check'].startswith('external_identity_unique:')
-                            for item in result['descriptor_failures']), result)
+        self.assertTrue(result['passed'], result)
+        self.assertIn('external_location_duplicate_in_scope', self.warning_names(result))
+        # 別の所有範囲の記述が同じ場所を指すのは、重複ではない。
+        self.put('projects/P-002/reference/external/a.md', self.descriptor())
+        self.input(['reference/external/a.md', 'workspace:projects/P-002/reference/external/a.md'])
+        result = validate(self.root)
+        self.assertTrue(result['passed'], result)
+        self.assertNotIn('external_location_duplicate_in_scope', self.warning_names(result))
+
+    def test_obvious_secrets_fail(self):
+        self.project()
         self.check_descriptor(self.descriptor(**{
             # 拒否動作の試験だけに使う架空のURLと値。
-            'ロケーター': 'https://example.invalid/doc?X-Amz-Signature=test-signature'}),
+            '場所': 'https://example.invalid/doc?X-Amz-Signature=test-signature'}),
             ['external_no_obvious_secret'])
+
+    def test_convert_legacy_to_v5(self):
+        from convert_descriptor import convert
+        self.project()
+        v4 = ('# 外部リソース: 保存先\n\n- スキーマ版: 4\n- サービス: google-drive\n- リソースID: 1AbC\n'
+              '- ロケーター: https://drive.google.com/drive/folders/1AbC\n- 対象: 作業領域一式\n'
+              '- 鮮度確認方法: refetch\n- ローカル保存: 要承認\n- Git登録: 禁止\n- アクセス上の注意: 読取専用\n\n'
+              '## 構成\n\n- 構造: dynamic-collection\n- 構成単位: file\n- 構成規則: 指定フォルダ以下\n\n'
+              '## 運用方針\n\n- 現行成果物の正本: 外部\n\n## 確認記録\n\n- 2026-12-01 revision 5 を確認\n')
+        converted, result = convert(v4)
+        self.assertEqual(result['status'], 'converted', result)
+        self.assertIn('- 場所: https://drive.google.com/drive/folders/1AbC', converted)
+        self.assertIn('- 対象: 作業領域一式 構成規則：指定フォルダ以下', converted)
+        self.assertIn('## 運用方針', converted)
+        self.assertIn('アクセス上の注意：読取専用', converted)
+        self.assertNotIn('確認記録', converted)
+        self.check_descriptor(converted, passed=True)
+        v3 = ('# 外部リソース: Test\n\n- スキーマ版: 3\n- サービス: s\n- ワークスペース: w\n'
+              '- リソースID: report-1\n- ロケーター:\n- 対象オブジェクト: 指定document全体\n'
+              '- 構造: atomic\n- 取得モード: live\n')
+        converted, result = convert(v3)
+        self.assertEqual(result['status'], 'converted', result)
+        self.assertIn('- 場所: report-1', converted)
+        for body, status in ((v4.replace('- 鮮度確認方法: refetch', '- 取得モード: snapshot'), 'needs_review'),
+                             (v3.replace('- リソースID: report-1', '- リソースID:'), 'error'),
+                             (self.V5_WEB, 'skipped'), ('# 普通の文書\n', 'skipped')):
+            with self.subTest(status=status):
+                self.assertEqual(convert(body)[1]['status'], status)
 
 
 if __name__ == '__main__':

@@ -56,7 +56,7 @@ def validate(root):
         check_pending(root / '_control')
         current_rules = rules_version(local_path(root, 'workspace:_control/rules.md'))
         projects = project_directories(root)
-        descriptors, registered_inputs = [], set()
+        descriptors = []
         for project in [None, *projects]:
             scope = root / '_control' if project is None else project
             control = scope if project is None else scope / '_control'
@@ -118,7 +118,6 @@ def validate(root):
                     raise Stopped('入力がファイルでない、自タスク詳細の重複、または重複行')
                 seen.add((tid, path))
                 registered.append((tid, path))
-                registered_inputs.add((prefix + tid, path))
                 checked += 1
             # Ownership follows the descriptor, not the scope registering it.
             def owner(path):
@@ -146,22 +145,12 @@ def validate(root):
                 if legacy or has_descriptor_heading(path):
                     descriptors.append((prefix + tid, path.relative_to(root), descriptor_fields(path)))
             checked += 1
-        def snapshot(descriptor_path, value):
-            try:
-                prefix = owner(root / descriptor_path).relative_to(root).as_posix() + '/'
-                logical = value if value.startswith('workspace:') else 'workspace:' + prefix + value
-                return local_path(root, logical), True
-            except (Stopped, OSError, ValueError):
-                return Path(value), False
         descriptor_checks, descriptor_warnings = [], []
         def record(name, passed, detail):
             descriptor_checks.append({'check': name, 'passed': passed, 'detail': detail})
         def warn(name, detail):
             descriptor_warnings.append({'warning': name, 'detail': detail})
         validate_descriptors(root, descriptors, set(), record, warn,
-            resolve_snapshot=snapshot,
-            snapshot_mapped=lambda tid, path: (tid, path) in registered_inputs,
-            identity_scope=lambda task, path: task,
             duplicate_scope=lambda task, path: owner(root / path).relative_to(root).as_posix())
         checked += len(descriptor_checks)
         warnings.extend(descriptor_warnings)
@@ -177,7 +166,7 @@ def validate(root):
         checked += len(rows) + 1
         return {'passed': True, 'checked': checked, 'projects': len(projects),
                 'warning_details': warnings,
-                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無と、計画に書かれた規則の版の食い違い、project.mdの決定事項が参照するTask IDの実在（警告のみ）。登録済み参照記述のv2/v3/v4形式・条件。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
+                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無と、計画に書かれた規則の版の食い違い、project.mdの決定事項が参照するTask IDの実在（警告のみ）。登録済み参照記述の版5の形式（場所と正本の記入、秘密情報らしい文字列の有無）。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
     except (Stopped, OSError, UnicodeError, ValueError) as exc:
         return {'passed': False, 'checked': checked, 'reason': str(exc)}
 
