@@ -166,7 +166,7 @@ def validate(root):
         checked += len(rows) + 1
         return {'passed': True, 'checked': checked, 'projects': len(projects),
                 'warning_details': warnings,
-                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無と、計画に書かれた規則の版の食い違い、project.mdの決定事項が参照するTask IDの実在（警告のみ）。登録済み参照記述の版5の形式（場所と正本の記入、秘密情報らしい文字列の有無）。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
+                'scope': '管理表の形式・状態・配置・登録先の実在。管理文書の必須見出しとblockedのNotesの有無。activeのNotesの実行計画の有無と、計画に書かれた規則の版の食い違い、project.mdの決定事項が参照するTask IDの実在（警告のみ）。登録済み参照記述の版5の形式（正本の場所がURLか絶対パスであること、秘密情報らしい文字列の有無）。本文内容の妥当性、未登録資料、承認、並行更新中の一貫性は対象外。'}
     except (Stopped, OSError, UnicodeError, ValueError) as exc:
         return {'passed': False, 'checked': checked, 'reason': str(exc)}
 
