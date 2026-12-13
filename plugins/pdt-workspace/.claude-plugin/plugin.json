@@ -1,6 +1,6 @@
 {
   "name": "pdt-workspace",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "プロジェクト作業領域を新しく作るか、途中の作業を再開します。",
   "author": {
     "name": "Keiichiro Tsukamoto",
