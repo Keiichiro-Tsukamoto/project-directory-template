@@ -49,7 +49,7 @@ class DistributionTests(unittest.TestCase):
 
     @staticmethod
     def descriptor(**overrides):
-        values = {'スキーマ版': '5', '場所': 'https://example.com/report', '正本': 'この場所'}
+        values = {'スキーマ版': '5', '正本の場所': 'https://example.com/report'}
         values.update(overrides)
         return '# 外部リソース: Test\n\n' + ''.join(
             f'- {key}: {value}\n' for key, value in values.items() if value is not None)
@@ -61,7 +61,7 @@ class DistributionTests(unittest.TestCase):
         (external / 'sample.txt').write_text('架空の参照資料', encoding='utf-8')
         uri = external.as_uri() + '/'
         self.put('projects/P-001/reference/external/materials.md', self.descriptor(**{
-            '場所': uri, '対象': '直下のsample.txtのみ。その他を含めない'}))
+            '正本の場所': uri, '対象': '直下のsample.txtのみ。その他を含めない'}))
         self.input('reference/external/materials.md')
         self.assertTrue(validate(self.root)['passed'])
         # 形式検査は外の資料を取得しない。contextに外の実体は直接登録しない。
@@ -339,7 +339,7 @@ class DistributionTests(unittest.TestCase):
         self.put('projects/P-001/current/report.remote.md', self.descriptor())
         self.input('current/report.remote.md')
         self.assertTrue(validate(self.root)['passed'])
-        self.put('projects/P-001/current/report.remote.md', self.descriptor(**{'正本': ''}))
+        self.put('projects/P-001/current/report.remote.md', self.descriptor(**{'正本の場所': ''}))
         self.assertFalse(validate(self.root)['passed'])
         self.put('projects/P-001/reference/external/broken.md', '# Broken heading\n')
         self.input('reference/external/broken.md')
@@ -424,7 +424,7 @@ class DistributionTests(unittest.TestCase):
                 self.assertEqual(result['reason'], reason)
 
     V5_WEB = ('# 外部リソース: 公開ページ\n\n- スキーマ版: 5\n'
-              '- 場所: https://example.com/guide\n- 正本: この場所\n'
+              '- 正本の場所: https://example.com/guide\n'
               '- 対象: ページ本文。リンク先は含まない\n')
 
     def test_v5_minimal_web_page(self):
@@ -441,9 +441,16 @@ class DistributionTests(unittest.TestCase):
     def test_v5_rejects_old_fields_and_missing_values(self):
         self.project()
         self.check_descriptor(self.V5_WEB + '- サービス: other\n', ['external_known_fields'])
-        self.check_descriptor(self.descriptor(**{'場所': ''}), ['external_required_fields'])
-        self.check_descriptor(self.descriptor(**{'正本': None}), ['external_required_fields'])
-        self.check_descriptor(self.V5_WEB + '- 場所: https://example.com/other\n',
+        self.check_descriptor(self.descriptor(**{'正本の場所': ''}), ['external_required_fields'])
+        self.check_descriptor(self.descriptor(**{'正本の場所': None}), ['external_required_fields'])
+        for value in ('この場所', '同上', 'report-1', 'reference/report.md'):
+            with self.subTest(value=value):
+                self.check_descriptor(self.descriptor(**{'正本の場所': value}), ['external_location_format'])
+        for value in ('file:///tmp/a/', '/Users/a/report.pdf', '~/docs/a.md', 'C:\\docs\\a.md'):
+            with self.subTest(value=value):
+                self.check_descriptor(self.descriptor(**{'正本の場所': value}), passed=True)
+        self.check_descriptor(self.descriptor(**{'場所': 'https://example.com/a'}), ['external_known_fields'])
+        self.check_descriptor(self.V5_WEB + '- 正本の場所: https://example.com/other\n',
                               ['external_no_duplicate_fields'])
         self.check_descriptor(self.V5_WEB + '\n# 外部リソース: もう一つ\n', ['external_heading'])
 
@@ -473,7 +480,7 @@ class DistributionTests(unittest.TestCase):
         self.project()
         self.check_descriptor(self.descriptor(**{
             # 拒否動作の試験だけに使う架空のURLと値。
-            '場所': 'https://example.invalid/doc?X-Amz-Signature=test-signature'}),
+            '正本の場所': 'https://example.invalid/doc?X-Amz-Signature=test-signature'}),
             ['external_no_obvious_secret'])
 
     def test_convert_legacy_to_v5(self):
@@ -486,7 +493,8 @@ class DistributionTests(unittest.TestCase):
               '## 運用方針\n\n- 現行成果物の正本: 外部\n\n## 確認記録\n\n- 2026-12-01 revision 5 を確認\n')
         converted, result = convert(v4)
         self.assertEqual(result['status'], 'converted', result)
-        self.assertIn('- 場所: https://drive.google.com/drive/folders/1AbC', converted)
+        self.assertIn('- 正本の場所: https://drive.google.com/drive/folders/1AbC', converted)
+        self.assertNotIn('この場所', converted)
         self.assertIn('- 対象: 作業領域一式 構成規則：指定フォルダ以下', converted)
         self.assertIn('## 運用方針', converted)
         self.assertIn('アクセス上の注意：読取専用', converted)
@@ -496,8 +504,10 @@ class DistributionTests(unittest.TestCase):
               '- リソースID: report-1\n- ロケーター:\n- 対象オブジェクト: 指定document全体\n'
               '- 構造: atomic\n- 取得モード: live\n')
         converted, result = convert(v3)
+        self.assertEqual(result['status'], 'needs_review', result)
+        converted, result = convert(v3.replace('- ロケーター:', '- ロケーター: https://example.com/report'))
         self.assertEqual(result['status'], 'converted', result)
-        self.assertIn('- 場所: report-1', converted)
+        self.check_descriptor(converted, passed=True)
         for body, status in ((v4.replace('- 鮮度確認方法: refetch', '- 取得モード: snapshot'), 'needs_review'),
                              (v3.replace('- リソースID: report-1', '- リソースID:'), 'error'),
                              (self.V5_WEB, 'skipped'), ('# 普通の文書\n', 'skipped')):

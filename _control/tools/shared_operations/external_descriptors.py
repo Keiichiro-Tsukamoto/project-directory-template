@@ -1,6 +1,6 @@
 """参照記述（スキーマ版5）の検査。登録済みの記述だけを読み、未登録の資料は走査しない。
 
-版5の項目は「スキーマ版」「場所」「正本」と任意の「対象」だけ。項目は、最初の`##`見出しより
+版5の項目は「スキーマ版」「正本の場所」と任意の「対象」だけ。正本の場所は、URLか絶対パスでなければならない。項目は、最初の`##`見出しより
 前にある`- 名前: 値`の行として読む。`## メモ`や`## 運用方針`などの節の中身は検査しない。
 版2〜4の記述は不合格にし、convert_descriptor.pyで版5にするよう示す。
 """
@@ -8,11 +8,14 @@ from pathlib import Path
 import re
 
 SCHEMA_VERSION = "5"
-FIELDS = ("スキーマ版", "場所", "正本", "対象")
-REQUIRED_FIELDS = ("スキーマ版", "場所", "正本")
+LOCATION = "正本の場所"
+FIELDS = ("スキーマ版", LOCATION, "対象")
+REQUIRED_FIELDS = ("スキーマ版", LOCATION)
 LEGACY_VERSIONS = {"2", "3", "4"}
 HEADING = "# 外部リソース:"
 FIELD_LINE = re.compile(r"^- ([^:：]+)[:：][ \t]*(.*)$")
+# URL（file://を含む）、POSIXの絶対パス、ホームからのパス、Windowsのドライブから始まるパス。
+LOCATION_FORMAT = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*://\S+|/\S*|~/\S*|[A-Za-z]:[\\/]\S*)$")
 SECRET_PATTERN = re.compile(
     r"(?i)(access[_-]?token|session[_-]?(?:id|token)|x-amz-signature|"
     r"[?&](?:token|sig|signature)=)[^\s<]*"
@@ -112,12 +115,17 @@ def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
 
         missing = [name for name in REQUIRED_FIELDS if not fields.get(name)]
         record(f"external_required_fields:{label}", not missing,
-               f"必須の項目が空: {missing}" if missing else "場所と正本が書かれている")
+               f"必須の項目が空: {missing}" if missing else "正本の場所が書かれている")
+
+        location_value = fields.get(LOCATION, "")
+        if location_value:
+            record(f"external_location_format:{label}", LOCATION_FORMAT.match(location_value) is not None,
+                   "正本の場所がURLか絶対パス。「この場所」などの指示語や、相対パス・IDだけの値は書けない")
 
         record(f"external_no_obvious_secret:{label}", SECRET_PATTERN.search(content) is None,
                "トークン、セッション情報、署名URLらしい文字列がない")
 
-        location = _normalized_location(fields.get("場所", ""))
+        location = _normalized_location(fields.get(LOCATION, ""))
         if location:
             scope = duplicate_scope(task_id, descriptor_path) if duplicate_scope else task_id
             locations.setdefault((scope, location), set()).add(label)
@@ -125,4 +133,4 @@ def validate_descriptors(root, descriptors, context_pair_set, record, warn, *,
     for (scope, location), paths in locations.items():
         if len(paths) > 1:
             warn(f"external_location_duplicate_in_scope:{scope}",
-                 f"同じ所有範囲で、複数の参照記述が同じ場所を指しています（{location}）: {sorted(paths)}")
+                 f"同じ所有範囲で、複数の参照記述が同じ正本の場所を指しています（{location}）: {sorted(paths)}")

@@ -1,7 +1,6 @@
-"""スキーマ版2〜4の参照記述を、版5（場所・正本・対象）に変換する。
+"""スキーマ版2〜4の参照記述を、版5（正本の場所・対象）に変換する。
 
-- 場所：ロケーター。なければリソースID
-- 正本：「この場所」
+- 正本の場所：ロケーター。なければリソースID。どちらもURLか絶対パスでなければ変換しない
 - 対象：版4の対象、版3の対象オブジェクト、版2の取得範囲。構成規則があれば後ろに足す
 - `## メモ`はそのまま残し、アクセス上の注意があれば足す。`## 運用方針`など、ほかの節もそのまま残す
 - サービス、鮮度確認方法、取得モード、確認記録などの項目と節は消す
@@ -20,7 +19,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from external_descriptors import FIELD_LINE, HEADING, LEGACY_VERSIONS, SCHEMA_VERSION
+from external_descriptors import FIELD_LINE, HEADING, LEGACY_VERSIONS, LOCATION, LOCATION_FORMAT, SCHEMA_VERSION
 
 KNOWN_FIELDS = {
     "スキーマ版", "サービス", "ワークスペース", "リソース種別", "リソースID", "ロケーター",
@@ -105,18 +104,21 @@ def convert(text):
         return None, {"status": "needs_review", "from": version,
                       "reason": "版を固定する設定がある: " + "、".join(reasons)}
 
-    location = fields.get("ロケーター", "")
-    if location.lower() in EMPTY:
-        location = fields.get("リソースID", "")
-    if location.lower() in EMPTY:
+    candidates = [fields.get(name, "") for name in ("ロケーター", "リソースID")]
+    candidates = [value for value in candidates if value.lower() not in EMPTY]
+    if not candidates:
         return None, {"status": "error", "from": version, "reason": "ロケーターもリソースIDもない"}
+    location = next((value for value in candidates if LOCATION_FORMAT.match(value)), None)
+    if location is None:
+        return None, {"status": "needs_review", "from": version,
+                      "reason": "ロケーターもリソースIDもURLや絶対パスではない。正本を開けるURLを人に確かめる"}
 
     scope = fields.get("対象") or fields.get("対象オブジェクト") or fields.get("取得範囲") or ""
     rule = fields.get("構成規則", "")
     if rule and rule.lower() not in EMPTY:
         scope = f"{scope} 構成規則：{rule}".strip()
 
-    out = [title, "", f"- スキーマ版: {SCHEMA_VERSION}", f"- 場所: {location}", "- 正本: この場所"]
+    out = [title, "", f"- スキーマ版: {SCHEMA_VERSION}", f"- {LOCATION}: {location}"]
     if scope:
         out.append(f"- 対象: {scope}")
 
