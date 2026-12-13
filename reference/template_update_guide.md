@@ -6,7 +6,7 @@
 
 現在の共通規則に従い、[更新スキル](../library/current/skills/template-update/SKILL.md)を指定して更新案を作ります。管理表・進行中タスク・固有資料を保持し、新規初期化をやり直しません。
 
-別の作業領域内のprojectを追加する場合は、[既存projectの取込手順](../_control/reference/operation_guide.md#既存projectを取り込む)を使います。
+別の作業領域内のprojectを移す場合は、[既存projectの取込手順](../_control/reference/operation_guide.md#既存projectを取り込む)を使います。
 
 ## 新規作成時の手動初期化
 

@@ -75,9 +75,9 @@ AIアプリに`pdt-workspace`というプラグインを入れると、空のフ
 
 ### 別の作業領域からprojectを取り込む
 
-先に`projects/`へコピーする必要はありません。AIが案内する受入場所に、取込元のコピーを置きます。
+別の作業領域で管理していたprojectは、フォルダごと移せばおおむねそのまま使えます。AIは、作業領域をまたぐ参照（`workspace:`付きのパスと依存の記録）を一緒に確かめてから、検査ツールで確認します。
 
-> 最初に`_control/rules.md`を読んでください。別の既存projectをこの作業領域へ取り込みたいので、作業領域管理タスクで取込案を作成してください。`_control/reference/operation_guide.md`の「既存projectを取り込む」に従い、まずコピーを置く受入場所と、私が用意するものを案内してください。元資料は保持し、反映・削除・Git変更は承認まで行わないでください。
+> 最初に`_control/rules.md`を読んでください。別の作業領域のproject「元のID」のフォルダのコピーを用意したので、`_control/reference/operation_guide.md`の「既存projectを取り込む」に従って、この作業領域に移してください。元資料は保持し、削除・Git変更は承認まで行わないでください。
 
 タスクと成果物はprojectごとに保持し、既定ではGitの履歴を統合しません。管理情報のない普通の資料フォルダーから始めるときは、[既存資料からの新規作成](_control/reference/operation_guide.md#既存資料から新規projectを作る)を使います。詳しくは[取込手順](_control/reference/operation_guide.md#既存projectを取り込む)を参照してください。
 
