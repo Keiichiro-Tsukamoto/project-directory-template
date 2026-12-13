@@ -205,7 +205,7 @@ contextに入力行を置けるのは、同じ管理範囲の`tasks.md`で`pendi
 | 操作 | ガイド |
 |---|---|
 | 案件の現況・定常運用・入力不足・タスク切替・引継ぎ・完了・隔離・共有依頼・依存更新・project管理・共通規則／ガイド／管理プログラムの更新 | [`workspace:_control/reference/operation_guide.md`](reference/operation_guide.md) |
-| 参照記述の作成・遠隔成果物／外部資料の利用（ローカル保存本文を含む）・取得・保存・鮮度確認・更新 | [`workspace:_control/reference/external_resource_context.md`](reference/external_resource_context.md) |
+| 参照記述の作成・遠隔成果物／外部資料の利用・取得・正本への書込み | [`workspace:_control/reference/external_resource_context.md`](reference/external_resource_context.md) |
 | 外部ストレージへの保存（現行化のときの保存を含む）・交代引継ぎ・取得後のローカル整理 | [`workspace:_control/reference/remote_workspace.md`](reference/remote_workspace.md) |
 | Git・ハッシュ・差分・成果物の一式化 | [`workspace:_control/reference/git_artifact_management.md`](reference/git_artifact_management.md) |
 | モデル選択・委譲・分業・並列化 | [`workspace:_control/reference/model_routing_and_delegation.md`](reference/model_routing_and_delegation.md) |
