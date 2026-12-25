@@ -90,8 +90,9 @@ def validate(root):
                 for missing in sorted(decision_task_ids(project_sections.get('決定事項', [])) - set(states)):
                     warnings.append({'warning': f'decision_task_missing:{prefix}{missing}',
                                      'detail': 'project.mdの決定事項が参照するTask IDがtasks.mdにありません。決定の経緯をたどれません'})
-            if list(states.values()).count('active') > 1:
-                raise Stopped('同一範囲にactiveが複数ある')
+            # projectは複数の会話が別々のタスクを進めてよい。作業領域管理だけは一件に限る。
+            if project is None and list(states.values()).count('active') > 1:
+                raise Stopped('作業領域管理にactiveが複数ある')
             for tid, state in states.items():
                 if state != 'done':
                     sections = check_sections(details[tid], root, ('Background', 'Purpose', 'Goal', 'Notes'), state == 'blocked')

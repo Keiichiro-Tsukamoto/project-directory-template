@@ -96,8 +96,8 @@ def protect_inputs(root, target):
             if not name or not detail:
                 raise Stopped('Task必須値不足')
             states[task_id] = status
-        if list(states.values()).count('active') > 1:
-            raise Stopped('active重複')
+        if scope == root and list(states.values()).count('active') > 1:
+            raise Stopped('作業領域管理のactive重複')
         if scope != root:
             definition = local_path(root, 'workspace:' + (control / 'project.md').relative_to(root).as_posix())
             sections = check_sections(definition, root, ('Background', 'Purpose', 'Goal'))

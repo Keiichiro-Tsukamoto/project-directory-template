@@ -2,6 +2,7 @@
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -76,12 +77,53 @@ class DistributionTests(unittest.TestCase):
         self.project(); self.project('P-002')
         self.assertTrue(validate(self.root)['passed'])
 
-    def test_03_duplicate_active_stops(self):
+    def add_task(self, scope, state='active'):
+        """scopeの管理表に二つ目のタスクT-002を足す。"""
+        path = self.root / scope / ('_control/tasks.md' if scope != '_control' else 'tasks.md')
+        path.write_text(path.read_text(encoding='utf-8') + f'| T-002 | 別作業 | {state} | wip/T-002.md |\n', encoding='utf-8')
+        self.put(scope + '/wip/T-002.md', TASK)
+
+    def test_03_project_allows_multiple_active(self):
         self.project()
+        self.add_task('projects/P-001')
+        self.assertTrue(validate(self.root)['passed'])
+        # 複数activeでも、共有ファイルの参照保護は働く。
+        self.input('workspace:library/current/shared.md')
+        with self.assertRaisesRegex(Stopped, '未完了タスクの入力'):
+            protect_inputs(self.root, self.root / 'library/current/shared.md')
+
+    def test_03_management_duplicate_active_stops(self):
+        self.put('_control/tasks.md', '# Tasks\n\n| Task ID | Name | Status | Detail |\n|---|---|---|---|\n| T-001 | 管理 | active | wip/T-001.md |\n')
+        self.put('_control/wip/T-001.md', TASK)
+        self.assertTrue(validate(self.root)['passed'])
+        self.add_task('_control')
+        self.assertIn('作業領域管理にactiveが複数ある', validate(self.root).get('reason', ''))
+        with self.assertRaisesRegex(Stopped, '作業領域管理のactive重複'):
+            protect_inputs(self.root, self.root / 'library/current/shared.md')
+
+    def test_context_add_with_multiple_active(self):
+        self.project()
+        self.add_task('projects/P-001')
+        self.put('projects/P-001/wip/T-002_note.md', '下書き')
+        manage = [sys.executable, '-B', str(DIST / '_control/tools/shared_operations/manage.py'), '--root', str(self.root)]
+
+        def run(*args):
+            return subprocess.run([*manage, *args], capture_output=True, text=True)
+
+        request = 'workspace:projects/P-001/wip/request.json'
+        prepared = run('prepare', 'context-add', '--project', 'P-001', '--task', 'T-002',
+                       '--source', 'workspace:projects/P-001/wip/T-002_note.md', '--output', request)
+        self.assertEqual(0, prepared.returncode, prepared.stdout + prepared.stderr)
+        applied = run('apply', '--request', request, '--approved')
+        self.assertEqual(0, applied.returncode, applied.stdout + applied.stderr)
+        self.assertIn('| T-002 | wip/T-002_note.md |', (self.root / 'projects/P-001/_control/context.md').read_text(encoding='utf-8'))
+        # activeではないタスクは、これまでどおり所有者になれない。
         path = self.root / 'projects/P-001/_control/tasks.md'
-        path.write_text(path.read_text() + '| T-002 | 別作業 | active | wip/T-002.md |\n')
-        self.put('projects/P-001/wip/T-002.md', TASK)
-        self.assertFalse(validate(self.root)['passed'])
+        path.write_text(path.read_text(encoding='utf-8').replace('| 別作業 | active |', '| 別作業 | pending |'), encoding='utf-8')
+        stopped = run('prepare', 'context-add', '--project', 'P-001', '--task', 'T-002',
+                      '--source', 'workspace:projects/P-001/wip/T-002_note.md', '--output', 'workspace:projects/P-001/wip/again.json')
+        self.assertNotEqual(0, stopped.returncode)
+        self.assertIn('指定タスクがactiveではない', stopped.stdout + stopped.stderr)
 
     def test_required_project_headings(self):
         self.project()
