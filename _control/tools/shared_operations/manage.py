@@ -36,10 +36,12 @@ def owner(root, project, task):
             not tid or not name or not detail or state not in ('pending', 'active', 'blocked', 'done')
             for tid, name, state, detail in states):
         raise Stopped('タスク表不正')
-    active = [r for r in states if r[2] == 'active']
-    if len(active) != 1 or active[0][0] != task:
-        raise Stopped('指定タスクが唯一のactiveではない')
-    detail = active[0][3]
+    active = {tid: path for tid, _, state, path in states if state == 'active'}
+    if task not in active:
+        raise Stopped('指定タスクがactiveではない')
+    if project is None and len(active) > 1:
+        raise Stopped('作業領域管理にactiveが複数ある')
+    detail = active[task]
     if detail.startswith(('workspace:', '/')):
         raise Stopped('タスク詳細は所有範囲内の相対パスが必要')
     detail_path = local_path(root, logical(root, scope) + '/' + detail)

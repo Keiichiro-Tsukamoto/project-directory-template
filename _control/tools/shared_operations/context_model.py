@@ -27,8 +27,8 @@ def add_context(root, project, task_id, source, expected_tasks, expected_context
             if not tid or tid in states or status not in ('pending', 'active', 'blocked', 'done') or not name or not detail:
                 raise Stopped('タスク表不正')
             states[tid] = status
-        if list(states.values()).count('active') != 1 or states.get(task_id) != 'active':
-            raise Stopped('指定タスクが唯一のactiveではない')
+        if states.get(task_id) != 'active':
+            raise Stopped('指定タスクがactiveではない')
         rows = table(target, ['Task ID', 'File'])
         seen = set()
         for tid, path in rows:
