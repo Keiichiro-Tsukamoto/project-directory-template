@@ -309,6 +309,38 @@ class DistributionTests(unittest.TestCase):
                     change_source(self.root, source, before, replacement=replacement, approved=True)
                 self.assertEqual(target.read_bytes(), before)
 
+    def scheduled(self, *paths):
+        self.put('projects/P-001/current/scheduled/daily.md', '# 毎朝の確認\n\n## 指示\n\n確認する。\n\n## 読むファイル\n\n' +
+                 ''.join(f'- `{path}`\n' for path in paths) + '\n## 書く先\n\n- 報告だけ\n')
+
+    def test_scheduled_read_blocks_delete_but_not_replace(self):
+        self.project()
+        source = 'workspace:library/current/shared.md'
+        self.scheduled(source)
+        target = self.root / 'library/current/shared.md'
+        before = target.read_bytes()
+        with self.assertRaisesRegex(Stopped, '定期実行の指示文が参照中'):
+            change_source(self.root, source, before, approved=True)
+        self.assertEqual(target.read_bytes(), before)
+        self.assertEqual(change_source(self.root, source, before, replacement=b'new', approved=True), 'applied')
+        self.assertEqual(target.read_bytes(), b'new')
+
+    def test_scheduled_reads_must_exist_and_be_confirmed(self):
+        self.project()
+        self.scheduled('workspace:library/current/shared.md', 'workspace:projects/P-001/_control/tasks.md',
+                       'workspace:projects/<project-id>/_control/tasks.md')
+        self.assertTrue(validate(self.root)['passed'], validate(self.root))
+        for path, reason in (('workspace:library/current/missing.md', '実在しない'),
+                             ('workspace:library/current', '実在しない'),
+                             ('workspace:projects/P-001/wip/T-001.md', 'wip/')):
+            with self.subTest(path=path):
+                self.scheduled(path)
+                result = validate(self.root)
+                self.assertFalse(result['passed'])
+                self.assertIn(reason, result['reason'])
+        self.put('projects/P-001/current/scheduled/daily.md', '# 毎朝の確認\n\n## 指示\n')
+        self.assertIn('読むファイル', validate(self.root)['reason'])
+
     def test_13_incomplete_operation_stops(self):
         self.put('_control/context-update/operation.json', '{}')
         self.assertFalse(validate(self.root)['passed'])

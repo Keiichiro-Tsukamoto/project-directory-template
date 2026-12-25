@@ -80,9 +80,28 @@ def check_sections(path, root, required, blocked=False):
 
 
 DECISION_SOURCE = re.compile(r'`(workspace:library/current/[^`]+)`')
+SCHEDULED_SOURCE = re.compile(r'`(workspace:[^`]+)`')
 
 
-def protect_inputs(root, target):
+def scheduled_reads(root, scope):
+    """定期実行の指示文（current/scheduled/直下の.md）の「読むファイル」にあるパスを返す。
+
+    「<project-id>」のように対象が決まっていないパスは除く。
+    """
+    folder = scope / 'current/scheduled'
+    if folder.is_symlink():
+        raise Stopped('定期実行の指示文の置き場所がリンク')
+    result = []
+    for path in sorted(folder.glob('*.md')) if folder.is_dir() else ():
+        label = path.relative_to(root).as_posix()
+        if path.is_symlink():
+            raise Stopped(f'定期実行の指示文がリンク: {label}')
+        for line in check_sections(path, root, ('読むファイル',))['読むファイル']:
+            result += [(label, x) for x in SCHEDULED_SOURCE.findall(line) if '<' not in x]
+    return result
+
+
+def protect_inputs(root, target, *, deleting=True):
     scopes = [root, *project_directories(root)]
     for scope in scopes:
         control = scope / '_control'
@@ -105,6 +124,11 @@ def protect_inputs(root, target):
                 for logical in DECISION_SOURCE.findall(line):
                     if overlaps(target, local_path(root, logical)):
                         raise Stopped('project.mdの決定事項が参照中')
+            # 同じパスでの置換は、次の定期実行に新しい版を読ませる通常の更新。削除だけを止める。
+            if deleting:
+                for label, logical in scheduled_reads(root, scope):
+                    if overlaps(target, root / logical[len('workspace:'):]):
+                        raise Stopped(f'定期実行の指示文が参照中: {label}')
         for task_id, value in table(control / 'context.md', ['Task ID', 'File']):
             if task_id not in states or states[task_id] == 'done':
                 raise Stopped('contextとtasksが不整合')
@@ -141,7 +165,7 @@ def change_source(root, source, expected, *, replacement=None, approved=False, c
         for consumer, origin in parse(root, dep.read_bytes()):
             if any(overlaps(target, local_path(root, x)) for x in (consumer, origin)):
                 raise Stopped('永続依存あり')
-        protect_inputs(root, target)
+        protect_inputs(root, target, deleting=replacement is None)
         pending = control / 'source-update'
         return commit(root, pending, target, before, replacement,
                       {'operation': 'delete' if replacement is None else 'replace', 'Source': source},

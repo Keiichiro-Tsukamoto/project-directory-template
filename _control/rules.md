@@ -1,6 +1,6 @@
 # 作業領域の規則
 
-規則の版: 4.1.0
+規則の版: 4.2.0
 
 ## 全体像
 
@@ -9,6 +9,8 @@
 規則と共通ガイドは、テンプレートの更新で変わる。会話の中やメモリ、アプリのプロジェクト指示に残っている規則の内容ではなく、いま読んだこのファイルに従う。
 
 ファイルを開ける権限があっても、作業の入力として読んでよいとは限らない。読むのは、本規則と、選んだタスクの`context.md`が認めるファイルだけ。アクセス権限は変更しない。
+
+**定期実行**：決めた時刻に、毎回新しい会話で、人がいないまま動いているなら、作業領域は読むだけにする。以下の「外部ストレージからの起動」と1節以降には進まず、指示文と[定期実行が守ること](reference/scheduled_runs.md#定期実行が守ること)に従う。
 
 **外部ストレージからの起動**：規則を読んだら、まず`workspace:_control/reference/external/remote_workspace.md`があるかを確かめる。次のどちらかに当てはまるときは、1節より先に[リモート保存と交代引継ぎ](reference/remote_workspace.md#起動と再開)へ進む。それ以外は、このまま1節から進める。
 
@@ -98,6 +100,7 @@
 | 状態・作業依頼 | 行動 |
 |---|---|
 | 新規登録を依頼された。または、別の`active`がある状態で開始・再開を依頼された | [タスクの登録と切替](reference/operation_guide.md#タスクの登録と切替)に従う。登録だけでは開始しない。ほかのタスクの状態を無断で変えない |
+| 当てはまるタスクがまだない作業を頼まれた | 作業の依頼を、登録と開始の指示とみなす。許可を聞き直さずに、[タスクの登録と切替](reference/operation_guide.md#タスクの登録と切替)に従って新しいタスクを登録し、始める |
 | 上記以外で、タスクの指定がない | `active`が一件ならそれを続ける。複数ならTask IDと名前の一覧を、ゼロなら候補を示し、人が選ぶまで待つ。登録順や更新の新しさで選ばない。選ばれるまでは、どのタスクの詳細にも書き込まない |
 | 指定タスクが`active` | そのタスクを続ける |
 | 他に`active`がなく、`pending`の開始か`blocked`の再開を依頼された | 開始なら目標と入力条件を、再開なら詳細に書いた停止理由が解消したことを確かめてから、`active`にする |
@@ -217,6 +220,7 @@ projectの`tasks.md`・`context.md`・`project.md`には、ほかの会話も書
 | 案件の現況・定常運用・入力不足・タスク切替・タスクの並行・引継ぎ・確定・完了・隔離・共有依頼・依存更新・project管理・共通規則／ガイド／管理プログラムの更新 | [`workspace:_control/reference/operation_guide.md`](reference/operation_guide.md) |
 | 参照記述の作成・遠隔成果物／外部資料の利用・取得・正本への書込み | [`workspace:_control/reference/external_resource_context.md`](reference/external_resource_context.md) |
 | 外部ストレージへの保存（現行化のときの保存を含む）・交代引継ぎ・取得後のローカル整理 | [`workspace:_control/reference/remote_workspace.md`](reference/remote_workspace.md) |
+| 定期実行（人がいない定期タスク）を作る・直す・止める | [`workspace:_control/reference/scheduled_runs.md`](reference/scheduled_runs.md) |
 | Git・ハッシュ・差分・成果物の一式化 | [`workspace:_control/reference/git_artifact_management.md`](reference/git_artifact_management.md) |
 | モデル選択・委譲・分業・並列化 | [`workspace:_control/reference/model_routing_and_delegation.md`](reference/model_routing_and_delegation.md) |
 
