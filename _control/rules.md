@@ -1,6 +1,6 @@
 # 作業領域の規則
 
-規則の版: 4.1.0
+規則の版: 4.2.0
 
 ## 全体像
 
@@ -9,6 +9,8 @@
 規則と共通ガイドは、テンプレートの更新で変わる。会話の中やメモリ、アプリのプロジェクト指示に残っている規則の内容ではなく、いま読んだこのファイルに従う。
 
 ファイルを開ける権限があっても、作業の入力として読んでよいとは限らない。読むのは、本規則と、選んだタスクの`context.md`が認めるファイルだけ。アクセス権限は変更しない。
+
+**定期実行**：決めた時刻に、毎回新しい会話で、人がいないまま動いているなら、作業領域は読むだけにする。以下の「外部ストレージからの起動」と1節以降には進まず、指示文と[定期実行が守ること](reference/scheduled_runs.md#定期実行が守ること)に従う。
 
 **外部ストレージからの起動**：規則を読んだら、まず`workspace:_control/reference/external/remote_workspace.md`があるかを確かめる。次のどちらかに当てはまるときは、1節より先に[リモート保存と交代引継ぎ](reference/remote_workspace.md#起動と再開)へ進む。それ以外は、このまま1節から進める。
 
@@ -217,6 +219,7 @@ projectの`tasks.md`・`context.md`・`project.md`には、ほかの会話も書
 | 案件の現況・定常運用・入力不足・タスク切替・タスクの並行・引継ぎ・確定・完了・隔離・共有依頼・依存更新・project管理・共通規則／ガイド／管理プログラムの更新 | [`workspace:_control/reference/operation_guide.md`](reference/operation_guide.md) |
 | 参照記述の作成・遠隔成果物／外部資料の利用・取得・正本への書込み | [`workspace:_control/reference/external_resource_context.md`](reference/external_resource_context.md) |
 | 外部ストレージへの保存（現行化のときの保存を含む）・交代引継ぎ・取得後のローカル整理 | [`workspace:_control/reference/remote_workspace.md`](reference/remote_workspace.md) |
+| 定期実行（人がいない定期タスク）を作る・直す・止める | [`workspace:_control/reference/scheduled_runs.md`](reference/scheduled_runs.md) |
 | Git・ハッシュ・差分・成果物の一式化 | [`workspace:_control/reference/git_artifact_management.md`](reference/git_artifact_management.md) |
 | モデル選択・委譲・分業・並列化 | [`workspace:_control/reference/model_routing_and_delegation.md`](reference/model_routing_and_delegation.md) |
 

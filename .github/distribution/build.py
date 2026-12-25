@@ -62,7 +62,7 @@ def build(ref, dest):
     seed["_control/.rules-pending"] = seed.pop("_control/rules.md")
     seed["PROJECT_DIRECTORY_TEMPLATE_LICENSE"] = read("LICENSE")
 
-    manifest = {"name": PLUGIN, "version": "4.1.0",
+    manifest = {"name": PLUGIN, "version": "4.2.0",
                 "description": "プロジェクト作業領域を新しく作るか、途中の作業を再開します。",
                 "author": {"name": "Keiichiro Tsukamoto", "url": "https://github.com/Keiichiro-Tsukamoto"},
                 "homepage": "https://github.com/Keiichiro-Tsukamoto/project-directory-template",
